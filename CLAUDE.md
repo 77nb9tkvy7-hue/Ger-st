@@ -403,6 +403,19 @@ qrcode-generator liegen mit Lizenz im Ordner `vendor/`.
   `page.route` blockieren (`service_workers='block'`), sonst lädt der SW die
   echte Bibliothek an der Attrappe vorbei.
 
+## Teile-Zeichnungen (Teile-Fenster)
+
+Nutzerwunsch: Bilder der Teile statt „Foto folgt“, aber wegen Urheberrecht NICHT aus
+den plettac-Katalogen kopiert. Darum eigene Strichzeichnungen als SVG direkt in der
+Datei (`PART_PICS` = Zeichnung je Teile-ART, Bausteine `tb()` Rohr, `ros()` Teller,
+`head()` Keilkopf, `clamp()` Kupplung, `deck()` Belag …; `partPicSVG(typ)`), nur Form
+und Maße aus den Katalogen (plettac contur 03/2024, SL 10/2024, Systemfreies Zubehör
+03/2024) übernommen. Farben über `--pic-metal`/`--pic-alu`/`--pic-wood` (Hell/Dunkel),
+Linien in `currentColor`. Angezeigt im Teile-Fenster (langes Drücken,
+`itemPopupHTML()`); ohne Zeichnung bleibt „Foto folgt“. Modul + Rahmen fertig (außer
+unklaren Teilen: Stiel-/Tellerverbinder, Anschraubteller – Nutzer fragen); Tribüne
+(Layher) noch offen. Prüfung `teile-bilder`, Bildschirmfotos `bilder-look`.
+
 ## Spezialteile (Freitext)
 
 Nutzerwunsch „Textfeld für Spezial-Sachen, die wir nur 1× haben“: unter der
@@ -569,6 +582,15 @@ es nur für eine Stelle gelten soll. Gemeinsame Bausteine nutzen (`artListHTML()
    Baustelle nur die eigene, solange „Neu“ (danach Hinweis `orderDelTooLate`);
    zwei Rückfragen (`orderDelAsk1`/`orderDelAsk2`); Lagerbestand bleibt
    unverändert. Prüfung `bestellung-loeschen`.
+   **Bestellschein bearbeiten** (Nutzerwunsch, `oe-open`, `openOrderEdit()`,
+   `orderEditHTML()`, `state.oeDraft = {kind:'order'|'plan', id, items, order, sonder,
+   search}`): „✏ Bearbeiten“ auf der Karte – Bestellung: Chef und Lager solange Neu/In
+   Bearbeitung, Baustelle die eigene solange Neu (`canEditOrder()`); geplante Lieferung:
+   nur Chef. Mengen ändern (0 = weg), Teile über Suche dazu, Spezialteile-Text.
+   `saveOrderEdit()` prüft die Rechte erneut, setzt `changedBy`/`changedAt` (Karte zeigt
+   „✏ geändert von …“) und bei Bestellungen `pick = {}` (Packliste neu, Hinweis
+   `oePickReset`). Leer speichern geht nicht. Pausiert das 4-s-Neuzeichnen. Prüfung
+   `bestellung-bearbeiten`.
    Gilt genauso in `demo.html`.
    „Planen": Lieferungen im Voraus planen. „Personal": Mitarbeiter,
    Rollen und Passwörter verwalten (siehe „Anmeldung"). Die Rolle ist
