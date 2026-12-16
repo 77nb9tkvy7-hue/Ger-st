@@ -441,6 +441,23 @@ auf Lieferschein/Druck. Bestellen geht auch NUR mit Spezialteil (ohne Katalogtei
 das Lager kann so eine Bestellung ohne Packliste „Bereit melden“. „Nochmal
 bestellen“ übernimmt den Text. Prüfung `spezialteile`.
 
+## Liste importieren
+
+Nutzerwunsch „überall, wo die Liste auftaucht, eine Liste importieren“: Knopf
+„📋 Liste importieren“ direkt unter dem Suchfeld (`importBtnHTML()` steckt in
+`catalogSearchHTML()` → Baustelle, Planen, BV-Lieferung, Bearbeiten-Fenster).
+Fenster `importHTML()` (`state.importDraft = {text, rows, warn, loading}`, pausiert das
+4-s-Neuzeichnen): Text einfügen (aus Excel kopiert = Tabs, auch `;` oder Leerzeichen)
+oder Datei (`#impFile`: .xlsx/.xlsm/.xls über SheetJS `vendor/xlsx/` (Apache-2.0, erst
+bei Bedarf geladen; Blätter mit „Material“ im Namen, sonst das erste), .csv/.txt).
+`importParse()` → je Zeile `impSplitLine()` (Name, Länge „2,00“/„2m“/„200cm“, Menge
+„24“/„24x“/„24 Stk“; Excel-Zeilen ohne Menge/0 werden übersprungen) → `impMatch()`
+(Wörter gegen Name/Originalname/Aliase, Länge muss genau passen, aktuelles System
+bevorzugt). Vorschau je Zeile: Haken, Auswahl des Teils (oder „als Spezialteil“),
+Menge. `applyImport()` addiert in `state.cart`; Nicht-Gefundenes kommt als
+„N× Text“ in die Spezialteile (bzw. `oeDraft.sonder` im Bearbeiten-Fenster).
+Prüfung `liste-import` (inkl. echter Excel-Datei).
+
 ## REGEL: Bestellen überall gleich (Nutzerwunsch, gilt dauerhaft)
 
 Jede künftige Änderung am **Bestellen** (Teile-Liste, Mengen, Ablauf, Entwurf,

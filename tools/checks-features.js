@@ -994,6 +994,48 @@ module.exports = ({ switchRole, shot }) => {
       if (inv2.geliefert) p.push('Geliefert darf nicht bearbeitet werden');
       return errs(errors, p);
     },
+    'liste-import': async ({ page, errors }) => {
+      const p = [];
+      await switchRole(page, 'baustelle');
+      await ev(page, () => { state.cart = {}; state.sonderText = ''; state.systemSel = 'modul'; render(); });
+      if (!(await page.$('[data-action="imp-open"]'))) p.push('Baustelle: Import-Knopf fehlt');
+      await page.click('[data-action="imp-open"]'); await page.waitForTimeout(150);
+      await page.fill('#impText', 'Gerüst Messestand – Materialliste\nStiel mit Zapfen 2,00 m\t24\nBelag Stahl 3,00 m;30\n10 Anker\n5x Sonderkonsole Spezial\nGesamt ca. 6.330 kg, ohne Diagonale 0,30 m');
+      await page.click('[data-action="imp-parse"]'); await page.waitForTimeout(150);
+      const rows = await ev(page, () => state.importDraft && state.importDraft.rows && state.importDraft.rows.map(r => r.id + ':' + r.qty));
+      const want = ['stielMZ_200:24', 'belag_300:30', 'anker:10', ':5'];
+      if (JSON.stringify(rows) !== JSON.stringify(want)) p.push('Erkennung falsch: ' + JSON.stringify(rows));
+      await shot(page, 'import-vorschau', 'baustelle', 390, false);
+      await page.click('[data-action="imp-apply"]'); await page.waitForTimeout(200);
+      const c = await ev(page, () => ({ cart: state.cart, sonder: state.sonderText, open: !!state.importDraft }));
+      if (c.open || c.cart.stielMZ_200 !== 24 || c.cart.belag_300 !== 30 || c.cart.anker !== 10 || !/5× Sonderkonsole Spezial/.test(c.sonder)) p.push('Übernehmen falsch: ' + JSON.stringify(c));
+      await ev(page, () => { state.cart = {}; state.sonderText = ''; render(); });
+      // Excel-Datei (wie der Materialauszug: Blatt mit Teil | Länge | Menge, Mengen 0 überspringen)
+      { const XLSX = require('../vendor/xlsx/xlsx.full.min.js'); const os = require('os'), path = require('path');
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Info'], ['egal']]), 'Deckblatt');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Teil', 'Länge', 'Stück'], ['Stiel mit Zapfen', '2,00', 12], ['Riegel', '1,50', 0], ['Anker', '', 7]]), 'Materialauszug Modul');
+        const fp = path.join(os.tmpdir(), 'imp-test.xlsx'); require('fs').writeFileSync(fp, XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }));
+        await page.click('[data-action="imp-open"]'); await page.waitForTimeout(150);
+        await page.setInputFiles('#impFile', fp); await page.waitForTimeout(1500);
+        const xr = await ev(page, () => state.importDraft && state.importDraft.rows && state.importDraft.rows.map(r => r.id + ':' + r.qty));
+        if (JSON.stringify(xr) !== JSON.stringify(['stielMZ_200:12', 'anker:7'])) p.push('Excel-Import falsch: ' + JSON.stringify(xr) + ' ' + JSON.stringify(await ev(page, () => state.importDraft && state.importDraft.warn)));
+        await ev(page, () => { state.importDraft = null; render(); }); }
+      // auch beim Planen und im Bearbeiten-Fenster
+      await switchRole(page, 'chef');
+      await ev(page, () => { state.chefTab = 'planen'; render(); });
+      if (!(await page.$('[data-action="imp-open"]'))) p.push('Planen: Import-Knopf fehlt');
+      await ev(page, () => { const o = state.orders.find(x => x.status !== 'Geliefert'); openOrderEdit('order', o.id); });
+      if (!(await page.$('.oe-shop [data-action="imp-open"]'))) p.push('Bearbeiten: Import-Knopf fehlt');
+      await page.click('.oe-shop [data-action="imp-open"]'); await page.waitForTimeout(150);
+      await page.fill('#impText', '3 Rohr 2,00 m'); await page.click('[data-action="imp-parse"]'); await page.waitForTimeout(150);
+      const before = await ev(page, () => state.cart.rohr_200 || 0);
+      await page.click('[data-action="imp-apply"]'); await page.waitForTimeout(150);
+      const after = await ev(page, () => ({ q: state.cart.rohr_200 || 0, z: /Rohr/.test(document.getElementById('oeZettel').textContent) }));
+      if (after.q !== before + 3 || !after.z) p.push('Import im Bearbeiten-Fenster falsch: ' + JSON.stringify([before, after]));
+      await ev(page, () => closeOrderEdit());
+      return errs(errors, p);
+    },
     // Einstellungen: Lager-Standort (nur Chef ändert), Hell/Dunkel pro Gerät, Sprache
     'einstellungen': async ({ page, errors }) => {
       const p = [];
