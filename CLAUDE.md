@@ -584,12 +584,13 @@ es nur für eine Stelle gelten soll. Gemeinsame Bausteine nutzen (`artListHTML()
    unverändert. Prüfung `bestellung-loeschen`.
    **Bestellschein bearbeiten** (Nutzerwunsch, `oe-open`, `openOrderEdit()`,
    `orderEditHTML()`, `state.oeDraft = {kind:'order'|'plan', id, items, order, sonder,
-   search}`): „✏ Bearbeiten“ auf der Karte – Bestellung: Chef und Lager solange Neu/In
-   Bearbeitung, Baustelle die eigene solange Neu (`canEditOrder()`); geplante Lieferung:
-   nur Chef. Mengen ändern (0 = weg), Teile über Suche dazu, Spezialteile-Text.
-   `saveOrderEdit()` prüft die Rechte erneut, setzt `changedBy`/`changedAt` (Karte zeigt
-   „✏ geändert von …“) und bei Bestellungen `pick = {}` (Packliste neu, Hinweis
-   `oePickReset`). Leer speichern geht nicht. Pausiert das 4-s-Neuzeichnen. Prüfung
+   search}`): „✏ Bearbeiten“ auf der Karte – Bestellung: Chef und Lager in JEDEM Status
+   außer Geliefert (Nutzer: „alle bearbeiten außer erledigt“), Baustelle die eigene
+   solange Neu (`canEditOrder()`); geplante Lieferung: nur Chef. Mengen ändern (0 = weg),
+   Teile über Suche dazu, Spezialteile-Text. `saveOrderEdit()` prüft die Rechte erneut,
+   setzt `changedBy`/`changedAt` (Karte zeigt „✏ geändert von …“); bei Neu/In
+   Bearbeitung `pick = {}` (Packliste neu, Hinweis `oePickReset`), ab „Bereit“ (Bestand
+   schon abgezogen) wird nur der Unterschied im Lagerbestand nachgebucht. Leer speichern geht nicht. Pausiert das 4-s-Neuzeichnen. Prüfung
    `bestellung-bearbeiten`.
    Gilt genauso in `demo.html`.
    „Planen": Lieferungen im Voraus planen. „Personal": Mitarbeiter,
@@ -838,6 +839,16 @@ Supabase-Storage-Bucket `bauplaene` (`PLAN_BUCKET`) unter
   ```
   Seit `supabase/security.sql`: Bucket privat, nur für Angemeldete; die App
   holt zeitlich begrenzte Links (6 h, `createSignedUrls`, `refreshPlanUrls()`).
+
+## Neue Version erkennen (Update-Hinweis)
+
+Handys hielten teils stundenlang die alte Fassung fest. Darum: `sw.js` lädt die App-Seite
+mit `cache:'no-cache'` (VERSION v3), und die App hat eine interne Build-Nummer
+`APP_BUILD` (JJJJMMTTnn, BEI JEDER VERÖFFENTLICHUNG HOCHZÄHLEN – `APP_VERSION` bleibt
+das sichtbare Datum). `checkAppUpdate()` (3 s nach Start, alle 10 Min., beim Zurückholen
+der App) lädt die Seite vom Server; ist dort `APP_BUILD` größer, zeigt `updateBannerHTML()`
+oben „Neue Version der App ist da – Jetzt aktualisieren“ (`app-update`: SW-Update,
+Seiten-Speicher leeren, neu laden).
 
 ## Hell-/Dunkelmodus
 

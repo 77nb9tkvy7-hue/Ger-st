@@ -965,10 +965,21 @@ module.exports = ({ switchRole, shot }) => {
       if (pdOk !== 'none') { await page.click('[data-action="oe-save"]'); await page.waitForTimeout(200);
         const ch = await ev(page, i => !!state.plannedDeliveries.find(x => x.id === i).changedBy, pdOk); if (!ch) p.push('Geplante Lieferung nicht geändert'); }
       // Rechte
-      const r = await ev(page, i => { const o = state.orders.find(x => x.id === i); const was = state.role; const res = {};
+      const r = await ev(page, i => { const o = state.orders.find(x => x.id === i); const was = state.role, wasName = state.name; const res = {};
         for (const [role, name] of [['lager', 'X'], ['fahrer', 'X'], ['baustelle', 'Fremd'], ['baustelle', o.person]]) { state.role = role; state.name = name; res[role + ':' + name] = canEditOrder(o); }
-        state.role = was; return res; }, id);
+        state.role = was; state.name = wasName; return res; }, id);
       if (!r['lager:X'] || r['fahrer:X'] || r['baustelle:Fremd'] || !r['baustelle:Max']) p.push('Rechte falsch: ' + JSON.stringify(r));
+      // nach "Bereit": weiter änderbar, Bestand wird um die Änderung nachgebucht; Geliefert nicht
+      const inv = await ev(page, async () => {
+        const it = CATALOG.find(c => state.inventory[c.id] > 20) || CATALOG.find(c => c.type === 'riegel');
+        const o = { id: state.orderCounter++, baustelle: 'T', person: 'Max', items: [{ id: it.id, name: it.name, unit: 'Stk', qty: 5 }], status: 'Unterwegs', time: nowStr() };
+        state.orders.push(o); await saveShared(); const before = state.inventory[it.id] ?? 0;
+        const oo = state.orders.find(x => x.baustelle === 'T' && x.status === 'Unterwegs'); openOrderEdit('order', oo.id); oeSetQty(it.id, 8); return { id: oo.id, it: it.id, before };
+      });
+      await page.click('[data-action="oe-save"]'); await page.waitForTimeout(200);
+      const inv2 = await ev(page, x => ({ now: state.inventory[x.it] ?? 0, geliefert: canEditOrder({ status: 'Geliefert' }) }), inv);
+      if (inv2.now !== inv.before - 3) p.push('Bestand nach Änderung falsch: ' + JSON.stringify([inv, inv2]));
+      if (inv2.geliefert) p.push('Geliefert darf nicht bearbeitet werden');
       return errs(errors, p);
     },
     // Einstellungen: Lager-Standort (nur Chef ändert), Hell/Dunkel pro Gerät, Sprache
