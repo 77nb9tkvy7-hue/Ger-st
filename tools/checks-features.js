@@ -1006,8 +1006,9 @@ module.exports = ({ switchRole, shot }) => {
       const want = ['stielMZ_200:24', 'belag_300:30', 'anker:10', ':5'];
       if (JSON.stringify(rows) !== JSON.stringify(want)) p.push('Erkennung falsch: ' + JSON.stringify(rows));
       await shot(page, 'import-vorschau', 'baustelle', 390, false);
+      await ev(page, () => { window.__conf = window.confirm; window.confirm = () => true; });
       await page.click('[data-action="imp-apply"]'); await page.waitForTimeout(200);
-      const c = await ev(page, () => ({ cart: state.cart, sonder: state.sonderText, open: !!state.importDraft }));
+      const c = await ev(page, () => { window.confirm = window.__conf; return { cart: state.cart, sonder: state.sonderText, open: !!state.importDraft }; });
       if (c.open || c.cart.stielMZ_200 !== 24 || c.cart.belag_300 !== 30 || c.cart.anker !== 10 || !/5× Sonderkonsole Spezial/.test(c.sonder)) p.push('Übernehmen falsch: ' + JSON.stringify(c));
       await ev(page, () => { state.cart = {}; state.sonderText = ''; render(); });
       // Excel-Datei (wie der Materialauszug: Blatt mit Teil | Länge | Menge, Mengen 0 überspringen)

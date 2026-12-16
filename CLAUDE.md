@@ -454,8 +454,12 @@ bei Bedarf geladen; Blätter mit „Material“ im Namen, sonst das erste), .csv
 „24“/„24x“/„24 Stk“; Excel-Zeilen ohne Menge/0 werden übersprungen) → `impMatch()`
 (Wörter gegen Name/Originalname/Aliase, Länge muss genau passen, aktuelles System
 bevorzugt). Vorschau je Zeile: Haken, Auswahl des Teils (oder „als Spezialteil“),
-Menge. `applyImport()` addiert in `state.cart`; Nicht-Gefundenes kommt als
-„N× Text“ in die Spezialteile (bzw. `oeDraft.sonder` im Bearbeiten-Fenster).
+Menge. Überschrift-/Summenzeilen („Gesamt ca. …“, Zeilen ohne Teil und ohne Menge)
+fallen weg. Nicht erkannte Zeilen sind rot und NICHT angehakt (Nutzer: nachfragen,
+nicht automatisch) – Teil auswählen hakt sie an; beim Übernehmen fragt
+`applyImport()` per `confirm` (`impAskSonder`), ob die übrigen als Spezialteil mitsollen
+(„N× Text“ in `state.sonderText` bzw. `oeDraft.sonder`), sonst bleiben sie weg.
+`applyImport()` addiert die erkannten Teile in `state.cart`.
 Prüfung `liste-import` (inkl. echter Excel-Datei).
 
 ## REGEL: Bestellen überall gleich (Nutzerwunsch, gilt dauerhaft)
