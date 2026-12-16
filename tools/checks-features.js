@@ -860,7 +860,13 @@ module.exports = ({ switchRole, shot }) => {
         await ev(page, t => { state.itemPopup = CATALOG.find(c => c.type === t).id; render(); }, typ);
         await page.waitForTimeout(400); await shot(page, 'pic-' + typ, 'baustelle', 390, false);
       }
-      await ev(page, () => { state.itemPopup = null; render(); });
+      await ev(page, () => { state.itemPopup = null; state.systemSel = 'modul'; state.openArt = null; render(); const x = document.querySelector('.art-list'); if (x) window.scrollTo(0, x.getBoundingClientRect().top + scrollY - 120); });
+      await page.waitForTimeout(300); await shot(page, 'pic-liste', 'baustelle', 390, false);
+      await switchRole(page, 'chef');
+      await ev(page, () => { const o = state.orders.find(x => x.status !== 'Geliefert'); openOrderEdit('order', o.id); });
+      await page.waitForTimeout(400); await shot(page, 'oe-handy', 'chef', 390, false);
+      await page.setViewportSize({ width: 1280, height: 820 }); await page.waitForTimeout(400); await shot(page, 'oe-pc', 'chef', 1280, false);
+      await ev(page, () => closeOrderEdit());
       return errs(errors, []);
     },
     // Vlies (umgangssprachlich „Fließ“) in allen drei Teile-Listen, Suche findet beide Schreibweisen
@@ -948,18 +954,20 @@ module.exports = ({ switchRole, shot }) => {
       });
       const btn = await page.$(`[data-action="oe-open"][data-kind="order"][data-id="${id}"]`);
       if (!btn) p.push('Chef: Bearbeiten-Knopf fehlt'); else { await btn.click(); await page.waitForTimeout(200); }
-      if (!(await page.$('#oeSearch'))) p.push('Bearbeiten-Fenster geht nicht auf');
+      if (!(await page.$('.oe-zettel')) || !(await page.$('.oe-shop .art-list'))) p.push('Bearbeiten-Fenster (Zettel + Liste) geht nicht auf');
       const newId = await ev(page, () => CATALOG.find(c => c.type === 'riegel').id);
-      await page.fill('#oeSearch', 'riegel'); await page.waitForTimeout(200);
+      await page.fill('#catalogSearch', 'riegel'); await page.waitForTimeout(200);
       await ev(page, nid => { state.oeDraft.order.slice().forEach(x => oeSetQty(x, 0)); oeSetQty(nid, 7); state.oeDraft.sonder = 'Sonderteil X'; render(); }, newId);
       await page.click('[data-action="oe-save"]'); await page.waitForTimeout(300);
       const o = await ev(page, i => { const o = state.orders.find(x => x.id === i); return { items: o.items.map(x => x.id + ':' + x.qty), sonder: o.sonder, by: o.changedBy, open: !!state.oeDraft }; }, id);
+      const zt = await ev(page, () => ({ cart: Object.keys(state.cart).length, main: !!document.querySelector('main .order-card') }));
+      if (!zt.main) p.push('Nach dem Speichern fehlt die Übersicht');
       if (o.open || o.items.length !== 1 || o.items[0] !== newId + ':7' || o.sonder !== 'Sonderteil X' || !o.by) p.push('Speichern falsch: ' + JSON.stringify(o));
       // leer speichern geht nicht
       await ev(page, i => { openOrderEdit('order', i); state.oeDraft.order.slice().forEach(x => oeSetQty(x, 0)); state.oeDraft.sonder = ''; render(); }, id);
       await page.click('[data-action="oe-save"]'); await page.waitForTimeout(200);
       if (!(await ev(page, () => !!(state.oeDraft && state.oeDraft.warn)))) p.push('Leere Bestellung wurde gespeichert');
-      await ev(page, () => { state.oeDraft = null; render(); });
+      await ev(page, () => { closeOrderEdit(); });
       // geplante Lieferung (Chef)
       const pdOk = await ev(page, () => { const pd = state.plannedDeliveries[0]; if (!pd) return 'none'; openOrderEdit('plan', pd.id); oeSetQty(state.oeDraft.order[0] || CATALOG[0].id, 3); return pd.id; });
       if (pdOk !== 'none') { await page.click('[data-action="oe-save"]'); await page.waitForTimeout(200);

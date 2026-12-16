@@ -410,9 +410,12 @@ den plettac-Katalogen kopiert. Darum eigene Strichzeichnungen als SVG direkt in 
 Datei (`PART_PICS` = Zeichnung je Teile-ART, Bausteine `tb()` Rohr, `ros()` Teller,
 `head()` Keilkopf, `clamp()` Kupplung, `deck()` Belag …; `partPicSVG(typ)`), nur Form
 und Maße aus den Katalogen (plettac contur 03/2024, SL 10/2024, Systemfreies Zubehör
-03/2024) übernommen. Farben über `--pic-metal`/`--pic-alu`/`--pic-wood` (Hell/Dunkel),
-Linien in `currentColor`. Angezeigt im Teile-Fenster (langes Drücken,
-`itemPopupHTML()`); ohne Zeichnung bleibt „Foto folgt“. Modul + Rahmen fertig (außer
+03/2024) übernommen. Aussehen „mehr wie bei plettac“ (Nutzer): verzinkter Stahl mit
+Rund-Schattierung (Rohre = gedrehte Rechtecke mit Verlauf), Holz, Schatten, immer auf
+Weiß; Verläufe `gpTube`/`gpTubeAlu`/`gpPlate`/`gpAlu`/`gpDark`/`gpWood`/`gpRos` liegen
+EINMAL im `<body>` (`#gpDefs`, außerhalb von `#app`). Angezeigt im Teile-Fenster (langes
+Drücken, `itemPopupHTML()`) und klein in jeder Teile-Zeile (`.t-pic`, statt Symbol) –
+Baustelle, Planen, Bearbeiten; ohne Zeichnung bleibt Symbol bzw. „Foto folgt“. Modul + Rahmen fertig (außer
 unklaren Teilen: Stiel-/Tellerverbinder, Anschraubteller – Nutzer fragen); Tribüne
 (Layher) noch offen. Prüfung `teile-bilder`, Bildschirmfotos `bilder-look`.
 
@@ -584,7 +587,12 @@ es nur für eine Stelle gelten soll. Gemeinsame Bausteine nutzen (`artListHTML()
    unverändert. Prüfung `bestellung-loeschen`.
    **Bestellschein bearbeiten** (Nutzerwunsch, `oe-open`, `openOrderEdit()`,
    `orderEditHTML()`, `state.oeDraft = {kind:'order'|'plan', id, items, order, sonder,
-   search}`): „✏ Bearbeiten“ auf der Karte – Bestellung: Chef und Lager in JEDEM Status
+   savedCart …}`): „✏ Bearbeiten“ öffnet ein bildschirmfüllendes Fenster (Nutzerwunsch):
+   links der Bestellschein als **Zettel** (`oeZettelHTML()`, liniertes Papier, live
+   aktualisiert, ✕ entfernt), rechts DIESELBE Bestell-Oberfläche wie die Baustelle
+   (Suche, System-Reiter, `artListHTML()`, Bilder) – dafür wird `state.cart` für die Dauer
+   des Fensters getauscht und beim Schließen zurückgelegt (`closeOrderEdit()`); solange
+   offen, zeichnet `<main>` nichts (keine doppelten Felder). „✏ Bearbeiten“ auf der Karte – Bestellung: Chef und Lager in JEDEM Status
    außer Geliefert (Nutzer: „alle bearbeiten außer erledigt“), Baustelle die eigene
    solange Neu (`canEditOrder()`); geplante Lieferung: nur Chef. Mengen ändern (0 = weg),
    Teile über Suche dazu, Spezialteile-Text. `saveOrderEdit()` prüft die Rechte erneut,
