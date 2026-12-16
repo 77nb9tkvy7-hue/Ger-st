@@ -868,6 +868,52 @@ module.exports = ({ switchRole, shot }) => {
       await ev(page, () => { state.systemSel = 'modul'; render(); });
       return errs(errors, p);
     },
+    'stiel-teller': async ({ page, errors }) => {
+      const p = [];
+      await switchRole(page, 'baustelle');
+      const r = await ev(page, () => ['stielverbinder', 'tellerverbinder', 'stiel teller'].map(q => {
+        state.systemSel = 'modul'; state.catalogSearch = q; render();
+        const ok = /Stiel-\/Tellerverbinder/.test(document.querySelector('.art-list').textContent);
+        state.catalogSearch = ''; render(); return q + ':' + ok;
+      }));
+      if (r.some(x => /false/.test(x))) p.push('Stiel-/Tellerverbinder nicht gefunden: ' + r.join(' '));
+      const inList = await ev(page, () => [...document.querySelectorAll('.art')].some(x => /Stiel-\/Tellerverbinder/.test(x.textContent)));
+      if (!inList) p.push('Stiel-/Tellerverbinder fehlt in Modul-Liste');
+      return errs(errors, p);
+    },
+    'spezialteile': async ({ page, errors }) => {
+      const p = [];
+      await switchRole(page, 'baustelle');
+      // nur Freitext, ohne Katalogteil, muss bestellbar sein
+      await ev(page, () => { state.cart = {}; state.sonderText = ''; render(); });
+      if (!(await page.$('#sonderText'))) p.push('Baustelle: Feld Spezialteile fehlt');
+      await page.fill('#sonderText', 'Sonderkonsole 1,35 m');
+      const en = await ev(page, () => !document.querySelector('[data-action="open-order-review"]').disabled);
+      if (!en) p.push('Knopf bleibt gesperrt trotz Spezialteil');
+      const n0 = await ev(page, () => state.orders.length);
+      await page.click('[data-action="open-order-review"]'); await page.waitForTimeout(200);
+      const rv = await ev(page, () => /Sonderkonsole/.test(document.querySelector('.drawer').textContent));
+      if (!rv) p.push('Entwurf zeigt Spezialteil nicht');
+      await page.click('[data-action="submit-order-final"]'); await page.waitForTimeout(300);
+      const o = await ev(page, () => { const o = state.orders[state.orders.length - 1]; return { n: state.orders.length, sonder: o.sonder, txt: state.sonderText }; });
+      if (o.n !== n0 + 1 || o.sonder !== 'Sonderkonsole 1,35 m' || o.txt) p.push('Bestellung ohne Spezialteil: ' + JSON.stringify(o));
+      await ev(page, () => { state.confirmOrder = null; render(); });
+      const card = await ev(page, () => [...document.querySelectorAll('.order-card')].some(c => /Sonderkonsole/.test(c.textContent)));
+      if (!card) p.push('Karte zeigt Spezialteil nicht');
+      // Chef Planen
+      await switchRole(page, 'chef');
+      await ev(page, () => { state.chefTab = 'planen'; state.cart = {}; state.sonderText = ''; render(); });
+      if (!(await page.$('#sonderText'))) p.push('Planen: Feld Spezialteile fehlt');
+      const pdN = await ev(page, () => {
+        const pr = state.projects.find(x => x.aktiv);
+        state.sonderText = 'Alu-Treppe Sonder'; state.planReview = { projekt: pr.id, date: todayISO() }; render();
+        return state.plannedDeliveries.length;
+      });
+      await page.click('[data-action="add-planned-delivery"]'); await page.waitForTimeout(300);
+      const pd = await ev(page, () => state.plannedDeliveries[state.plannedDeliveries.length - 1]);
+      if (await ev(page, () => state.plannedDeliveries.length) !== pdN + 1 || pd.sonder !== 'Alu-Treppe Sonder') p.push('Geplante Lieferung ohne Spezialteil');
+      return errs(errors, p);
+    },
     // Einstellungen: Lager-Standort (nur Chef ändert), Hell/Dunkel pro Gerät, Sprache
     'einstellungen': async ({ page, errors }) => {
       const p = [];
