@@ -231,6 +231,7 @@
   .item-popup-photo.has-pic{border-style:solid;border-color:var(--line);background:#fff;color:#4B5762;}
   .t-pic{flex:none;width:58px;height:38px;border-radius:7px;background:#fff;color:#4B5762;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);overflow:hidden;}
   .t-pic svg.part-pic{width:100%;height:100%;}
+  .part-pic .m *{vector-effect:non-scaling-stroke;}
   .var-row .t-pic{width:42px;height:30px;}
   .var-row:has(.t-pic) .var-name{flex-basis:100px;}
   .item-popup-photo svg.part-pic{width:92%;height:auto;max-height:100%;}
@@ -3756,7 +3757,13 @@ const PART_PICS = (()=>{
 })();
 function partPicSVG(type){
   const d = PART_PICS[type];
-  return d ? `<svg class="part-pic" viewBox="0 0 240 155" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><ellipse cx="120" cy="149" rx="96" ry="4" fill="#000" stroke="none" opacity=".09"/>${d}</svg>` : '';
+  if(!d) return '';
+  const head = `<svg class="part-pic" viewBox="0 0 240 155" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true">`;
+  if(typeof d==='string') return `${head}<ellipse cx="120" cy="149" rx="96" ry="4" fill="#000" stroke="none" opacity=".09"/><g stroke-width="1.6">${d}</g></svg>`;
+  // 3D-Zeichnung: in den Rahmen einpassen
+  const [x0,y0,x1,y1] = d.b, w = (x1-x0)||1, h = (y1-y0)||1, sc = Math.min(216/w, 128/h);
+  const tx = 120-(x0+w/2)*sc, ty = 74-(y0+h/2)*sc, bottom = ty+y1*sc;
+  return `${head}<ellipse cx="120" cy="${Math.min(150, bottom+3).toFixed(1)}" rx="${Math.min(104, w*sc/2+6).toFixed(1)}" ry="4" fill="#000" stroke="none" opacity=".1"/><g class="m" transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${sc.toFixed(4)})" stroke="#46515B" stroke-opacity=".75">${d.s}</g></svg>`;
 }
 // Farbverläufe für die Zeichnungen: einmal im <body> (außerhalb von #app, das neu gezeichnet wird)
 (function(){
@@ -3772,6 +3779,129 @@ function partPicSVG(type){
   </defs></svg>`;
   const put = ()=>{ if(!document.getElementById('gpDefs')){ const d = document.createElement('div'); d.id = 'gpDefs'; d.innerHTML = defs; document.body.appendChild(d); } };
   if(document.body) put(); else document.addEventListener('DOMContentLoaded', put);
+})();
+// ---- plettac-Teile in 3D (schräg von oben wie im Katalog), eigene Zeichnung in echten Maßen (cm).
+// Jede Zeichnung wird automatisch in den Bildrahmen eingepasst. Überschreibt die flachen Zeichnungen.
+(()=>{
+  let B; const bump=(x,y)=>{ if(x<B[0])B[0]=x; if(y<B[1])B[1]=y; if(x>B[2])B[2]=x; if(y>B[3])B[3]=y; };
+  const P=(x,y,z)=>{ const sx=x*0.92+z*0.46, sy=-x*0.28+z*0.26-y; bump(sx,sy); return [sx,sy]; };
+  const f2=n=>Math.round(n*10)/10;
+  const pts=a=>a.map(p=>f2(p[0])+','+f2(p[1])).join(' ');
+  const poly=(a,fill,sw=1)=>`<polygon points="${pts(a)}" fill="${fill}" stroke-width="${sw}"/>`;
+  const STEEL='url(#gpTube)', ALU='url(#gpTubeAlu)';
+  const TOP='#C9D1D7', FRONT='#9AA5AE', LEFT='#7D8893', DTOP='#8E99A2', DFRONT='#6C7782', DLEFT='#5B6670';
+  const WTOP='#E2B677', WFRONT='#C48F4E', WLEFT='#A9763A';
+  const ATOP='#E6EBEF', AFRONT='#C3CCD3', ALEFT='#A9B3BB';
+  // Rohr zwischen zwei 3D-Punkten (Ø 48,3 mm = r 2.4)
+  const tube=(a,b,r=2.4,g=STEEL)=>{ const p=P(...a), q=P(...b); const len=Math.hypot(q[0]-p[0],q[1]-p[1]), ang=Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI;
+    const w=r*2; bump(p[0]-r,p[1]-r); bump(q[0]+r,q[1]+r); bump(p[0]+r,p[1]+r); bump(q[0]-r,q[1]-r);
+    return `<g transform="translate(${f2(p[0])} ${f2(p[1])}) rotate(${f2(ang)})"><rect x="${-r}" y="${-r}" width="${f2(len+w)}" height="${w}" rx="${r}" fill="${g}" stroke-width="1"/></g>`; };
+  // Quader: sichtbar sind oben, vorne (+z) und links (-x)
+  const box=(o,d,c=[TOP,FRONT,LEFT])=>{ const [x,y,z]=o,[dx,dy,dz]=d; const C=(i,j,k)=>P(x+i*dx,y+j*dy,z+k*dz);
+    return poly([C(0,0,0),C(0,0,1),C(0,1,1),C(0,1,0)],c[2])+poly([C(0,0,1),C(1,0,1),C(1,1,1),C(0,1,1)],c[1])+poly([C(0,1,0),C(1,1,0),C(1,1,1),C(0,1,1)],c[0]); };
+  const ring=(c,r,n=28)=>{ const a=[]; for(let i=0;i<n;i++){ const t=i/n*Math.PI*2; a.push(P(c[0]+r*Math.cos(t),c[1],c[2]+r*Math.sin(t))); } return a; };
+  // Lochscheibe (Teller) waagrecht um einen Stiel
+  const ros=(x,y,z,r=6.2)=>poly(ring([x,y-0.9,z],r),DFRONT)+poly(ring([x,y,z],r),'url(#gpRos)')+[0,1,2,3].map(i=>{const t=i*Math.PI/2+0.4;return poly(ring([x+r*0.66*Math.cos(t),y+0.01,z+r*0.66*Math.sin(t)],0.9,8),'#55616B',0.5);}).join('');
+  // Keilkopf am Rohrende (Richtung dir = +1/-1 in x) mit senkrechtem Keil
+  const headX=(x,y,z,dir)=>{ const x0=dir<0?x-6:x; return box([x0,y-4.5,z-2.6],[6,9,5.2],[TOP,FRONT,LEFT])+box([x0+(dir<0?1.2:3.6),y-8,z-0.7],[1.3,16,1.4],[DTOP,DFRONT,DLEFT]); };
+  const headZ=(x,y,z,dir)=>{ const z0=dir<0?z-6:z; return box([x-2.6,y-4.5,z0],[5.2,9,6])+box([x-0.7,y-8,z0+(dir<0?1.2:3.6)],[1.4,16,1.3],[DTOP,DFRONT,DLEFT]); };
+  // Kupplung (Halbschalen + T-Schraube) um ein Rohr in x-Richtung bei (x,y,z)
+  const clampX=(x,y,z)=>box([x-3,y-3.6,z-3.6],[6,7.2,7.2],[DTOP,DFRONT,DLEFT])+box([x-1,y-1,z+3.6],[2,2,5],[DTOP,DFRONT,DLEFT])+box([x-2,y-2,z+8.2],[4,4,1.6],[TOP,FRONT,LEFT]);
+  const clampY=(x,y,z)=>box([x-3.6,y-3,z-3.6],[7.2,6,7.2],[DTOP,DFRONT,DLEFT])+box([x+3.6,y-1,z-1],[5,2,2],[DTOP,DFRONT,DLEFT])+box([x+8.2,y-2,z-2],[1.6,4,4],[TOP,FRONT,LEFT]);
+  const thread=(x,y1,y2,z)=>{ let s=''; for(let y=y1;y<y2;y+=2.2){ const a=P(x-1.9,y,z), b=P(x+1.9,y+0.9,z); s+=`<line x1="${f2(a[0])}" y1="${f2(a[1])}" x2="${f2(b[0])}" y2="${f2(b[1])}" stroke-width="0.8" opacity=".7"/>`; } return s; };
+  // Stahlboden: Länge L (x), Breite W (z), Höhe 7.6, Lochreihen oben, Klauen an den Enden
+  const deck=(L,W,c,holes,grain)=>{ let s=box([0,0,0],[L,7.6,W],c);
+    if(holes){ for(let x=8;x<L-6;x+=9) for(let z=4;z<W-2;z+=6.5) s+=poly(ring([x,7.62,z],1.3,6),'#5F6A74',0); }
+    if(grain){ for(let z=W/5;z<W;z+=W/5){ const a=P(0,7.62,z), b=P(L,7.62,z); s+=`<line x1="${f2(a[0])}" y1="${f2(a[1])}" x2="${f2(b[0])}" y2="${f2(b[1])}" stroke-width="0.6" opacity=".5"/>`; } s=s+box([-1,-0.5,-0.5],[4,8.6,W+1])+box([L-3,-0.5,-0.5],[4,8.6,W+1]); }
+    s+=box([-3,-4,3],[4,11,5],[DTOP,DFRONT,DLEFT])+box([-3,-4,W-8],[4,11,5],[DTOP,DFRONT,DLEFT]);
+    return s; };
+  const ladder=(x0,y0,z0,dx,dy,n,w=40)=>{ let s=tube([x0,y0,z0],[x0+dx,y0+dy,z0],2,ALU); for(let i=1;i<n;i++){ const t=i/n; s+=tube([x0+dx*t,y0+dy*t,z0],[x0+dx*t,y0+dy*t,z0+w],1.4,ALU); } return s+tube([x0,y0,z0+w],[x0+dx,y0+dy,z0+w],2,ALU); };
+  const plane2=(w,y0)=>{ let s=poly([P(0,y0,0),P(w,y0,0),P(w,200,0),P(0,200,0)],'rgba(215,225,232,.9)'); for(let x=8;x<w;x+=8){const a=P(x,y0,0),b=P(x,200,0); s+=`<line x1="${f2(a[0])}" y1="${f2(a[1])}" x2="${f2(b[0])}" y2="${f2(b[1])}" stroke-width="0.5" opacity=".5"/>`;} return s; };
+  const plane=(w,h,fill,step,lw)=>{ let s=poly([P(0,0,0),P(w,0,0),P(w,h,0),P(0,h,0)],fill); if(step){ for(let x=step;x<w;x+=step){const a=P(x,0,0),b=P(x,h,0); s+=`<line x1="${f2(a[0])}" y1="${f2(a[1])}" x2="${f2(b[0])}" y2="${f2(b[1])}" stroke-width="${lw}" opacity=".55"/>`;} for(let y=step;y<h;y+=step){const a=P(0,y,0),b=P(w,y,0); s+=`<line x1="${f2(a[0])}" y1="${f2(a[1])}" x2="${f2(b[0])}" y2="${f2(b[1])}" stroke-width="${lw}" opacity=".55"/>`;} }
+    for(let x=10;x<w;x+=30) s+=poly(ring([x,h-4,0.1],1.2,8).map(p=>p),'#fff',0.6); return s; };
+  // SL-Rahmen: Breite w (z), Höhe 200 (y), Zapfen oben, Kippstifte
+  const slFrame=(w,extra)=>{ let s=tube([0,0,0],[0,200,0])+tube([0,200,0],[0,222,0],1.9);
+    s+=tube([w,0,0],[w,200,0])+tube([w,200,0],[w,222,0],1.9)+tube([0,194,0],[w,194,0],2.4);
+    s+=tube([0,178,0],[12,194,0],1.6)+tube([w,178,0],[w-12,194,0],1.6);
+    [40,110,175].forEach(y=>{ s+=box([2.4,y,-1.5],[2.4,2.2,3],[DTOP,DFRONT,DLEFT])+box([w-4.8,y,-1.5],[2.4,2.2,3],[DTOP,DFRONT,DLEFT]); });
+    return s+(extra||''); };
+  const konsoleM=(L)=>{ const h=Math.min(60,L*0.62+14); return headX(0,0,0,-1)+box([-2,-h,-2],[4,h,4],[TOP,FRONT,LEFT])+headX(0,-h+6,0,-1)
+    +tube([0,-h+8,0],[L*0.78,-1,0],2.1)+tube([0,0,0],[L,0,0])+tube([L,-6,0],[L,22,0],2.4)+ros(L,6,0,5.4); };
+  const konsoleS=(L)=>{ const h=Math.min(60,L*0.62+14); return headX(0,0,0,-1)+box([-2,-h,-2],[4,h,4])+headX(0,-h+6,0,-1)
+    +tube([0,-h+8,0],[L*0.78,-3,0],2.1)+box([0,-3,-3],[L,5,6],[TOP,FRONT,LEFT])+box([L*0.3,2,-3.5],[2,5,7],[DTOP,DFRONT,DLEFT])+box([L*0.75,2,-3.5],[2,5,7],[DTOP,DFRONT,DLEFT])+tube([L,-6,0],[L,22,0],2.4); };
+  const board=(L)=>box([0,0,0],[L,15,2.4],[TOP,FRONT,LEFT])+box([-2,1,-1],[3,13,4.4],[DTOP,DFRONT,DLEFT])+box([L-1,1,-1],[3,13,4.4],[DTOP,DFRONT,DLEFT])
+    +[4,8,11].map(y=>{const a=P(4,y,2.41),b=P(L-4,y,2.41);return `<line x1="${f2(a[0])}" y1="${f2(a[1])}" x2="${f2(b[0])}" y2="${f2(b[1])}" stroke-width="0.6" opacity=".45"/>`;}).join('');
+  const girder=(L,H,g,r)=>{ let s=tube([0,0,0],[L,0,0],r,g)+tube([0,H,0],[L,H,0],r,g); for(let x=0,i=0;x<L;x+=H,i++){ s+=tube([x,i%2?H:0,0],[Math.min(L,x+H),i%2?0:H,0],r*0.7,g); } return s+tube([0,0,0],[0,H,0],r*0.8,g)+tube([L,0,0],[L,H,0],r*0.8,g); };
+  const N = {
+    spindel: ()=>box([-8,0,-8],[16,0.8,16])+tube([0,0.8,0],[0,60,0],1.9)+thread(0,4,58,0)+box([-6,30,-3],[12,3,6],[DTOP,DFRONT,DLEFT])+box([-9,30.5,-0.8],[18,2,1.6],[DTOP,DFRONT,DLEFT]),
+    spindelLang: ()=>box([-8,0,-8],[16,0.8,16])+tube([0,0.8,0],[0,100,0],1.9)+thread(0,4,98,0)+box([-6,55,-3],[12,3,6],[DTOP,DFRONT,DLEFT])+box([-9,55.5,-0.8],[18,2,1.6],[DTOP,DFRONT,DLEFT]),
+    kippspindel: ()=>poly([P(-9,0,-8),P(9,4,-8),P(9,4.8,8),P(-9,0.8,8)],TOP)+poly(ring([0,6,0],2.6,12),DFRONT)+tube([0,7,0],[0,60,0],1.9)+thread(0,10,58,0)+box([-6,32,-3],[12,3,6],[DTOP,DFRONT,DLEFT])+box([-9,32.5,-0.8],[18,2,1.6],[DTOP,DFRONT,DLEFT]),
+    unterlage: ()=>box([0,0,0],[50,10,14],[WTOP,WFRONT,WLEFT]),
+    stielMZ: ()=>(()=>{ let s=tube([0,0,0],[0,20,0]); [20,70].forEach((y,i)=>{ s+=ros(0,y,0)+tube([0,y,0],[0,i<1?y+50:100,0]); }); return s+tube([0,100,0],[0,122,0],1.9); })(),
+    stielOZ: ()=>(()=>{ let s=tube([0,0,0],[0,20,0]); [20,70].forEach((y,i)=>{ s+=ros(0,y,0)+tube([0,y,0],[0,i<1?y+50:100,0]); }); return s; })(),
+    anfangsstueck: ()=>tube([0,0,0],[0,10,0],2.9)+ros(0,10,0)+tube([0,10,0],[0,43,0],2.9),
+    riegel: ()=>headX(0,0,0,-1)+tube([0,0,0],[150,0,0])+headX(150,0,0,1),
+    auflagerriegel: ()=>headX(0,0,0,-1)+box([0,-4,-2.5],[150,7,5])+box([0,2.8,-1],[150,0.4,2],[DTOP,DFRONT,DLEFT])+headX(150,0,0,1),
+    diagonaleM: ()=>headX(0,0,0,-1)+tube([0,0,0],[200,180,0])+headX(200,180,0,1),
+    diagonaleS: ()=>box([-6,-1,-2.5],[7,2,5])+tube([0,0,0],[200,180,0])+box([199,179,-2.5],[7,2,5]),
+    belag: ()=>deck(250,32,[TOP,FRONT,LEFT],true), belagHolz: ()=>deck(250,32,[WTOP,WFRONT,WLEFT],false,true),
+    leitergang: ()=>deck(250,64,[TOP,FRONT,LEFT],true)+box([60,7.7,10],[80,0.6,44],[ATOP,AFRONT,ALEFT])+ladder(70,-10,14,-10,-160,7,36),
+    durchstiegstafelSL70: ()=>deck(250,64,[TOP,FRONT,LEFT],true)+box([60,7.7,10],[80,0.6,44],[ATOP,AFRONT,ALEFT]),
+    durchstiegstafelSL100: ()=>deck(250,64,[TOP,FRONT,LEFT],true)+box([60,7.7,10],[80,0.6,44],[ATOP,AFRONT,ALEFT]),
+    konsole30M: ()=>konsoleM(41), konsole70M: ()=>konsoleM(75), konsole100M: ()=>konsoleM(110),
+    konsole30S: ()=>konsoleS(41), konsole70S: ()=>konsoleS(74), konsole100S: ()=>konsoleS(110),
+    abhubsicherungM: ()=>box([0,0,0],[150,4,3])+box([-1,-6,-1],[3,10,5],[DTOP,DFRONT,DLEFT])+box([148,-6,-1],[3,10,5],[DTOP,DFRONT,DLEFT]),
+    ringschraubeM: ()=>tube([0,0,0],[20,0,0],0.7)+`<polygon points="${pts(Array.from({length:24},(_,i)=>{const t=i/24*Math.PI*2;return P(23+2.6*Math.cos(t),2.6*Math.sin(t),0);}))}" fill="none" stroke="#7D8893" stroke-width="3"/>`,
+    ringschraubeS: ()=>tube([0,0,0],[20,0,0],0.7)+`<polygon points="${pts(Array.from({length:24},(_,i)=>{const t=i/24*Math.PI*2;return P(23+2.6*Math.cos(t),2.6*Math.sin(t),0);}))}" fill="none" stroke="#7D8893" stroke-width="3"/>`,
+    anker: ()=>tube([0,0,0],[80,0,0])+`<polyline points="${pts([P(0,0,0),P(-6,0,0),P(-9,-3,0),P(-9,-8,0),P(-6,-10,0)])}" fill="none" stroke-width="3.2" stroke-linecap="round"/>`+clampX(70,0,0),
+    bordbrett: ()=>board(250), stirnbordbrett: ()=>board(73), stirnbordbrettSL70: ()=>board(73), stirnbordbrettSL100: ()=>board(109),
+    treppenlauf: ()=>(()=>{ let s=tube([0,0,0],[250,200,0],3,ALU); for(let i=1;i<10;i++){ const x=i*25,y=i*20; s+=poly([P(x-12,y,0),P(x+8,y,0),P(x+8,y,60),P(x-12,y,60)],ATOP); } return s+tube([0,0,60],[250,200,60],3,ALU); })(),
+    treppengelaender: ()=>tube([0,100,0],[250,300,0],2.4)+tube([0,50,0],[250,250,0],2.4)+[30,125,220].map(x=>tube([x,x*0.8,0],[x,x*0.8+105,0],2.2)).join(''),
+    treppenwange: ()=>tube([0,0,0],[250,200,0],3.2,ALU)+[1,3,5,7,9].map(i=>box([i*25-4,i*20-2,-2],[8,3,4],[ATOP,AFRONT,ALEFT])).join(''),
+    rohr: ()=>tube([0,0,0],[300,0,0]),
+    nk: ()=>tube([-30,0,0],[30,0,0])+tube([0,6,-30],[0,6,30])+clampX(0,3,0),
+    dk: ()=>tube([-30,0,0],[30,0,0])+tube([-20,7,-20],[20,7,20])+box([-4,-4,-4],[8,12,8],[DTOP,DFRONT,DLEFT])+poly(ring([0,8.1,0],1.6,8),TOP)+box([4,0,-1],[5,2,2],[DTOP,DFRONT,DLEFT]),
+    stosskupplung: ()=>tube([-40,0,0],[-1,0,0])+tube([1,0,0],[40,0,0])+box([-8,-3.8,-3.8],[16,7.6,7.6],[DTOP,DFRONT,DLEFT])+box([-1,-1,3.8],[2,2,5],[DTOP,DFRONT,DLEFT]),
+    keilkopfkupplung: ()=>tube([0,-30,0],[0,30,0])+clampY(0,0,0)+headX(16,0,0,1)+box([3.6,-2,-2],[12.4,4,4]),
+    doppelkeilkopf: ()=>headX(0,0,0,-1)+box([0,-3,-3],[8,6,6])+headX(8,0,0,1),
+    anschraubkupplung: ()=>tube([0,-30,0],[0,30,0])+clampY(0,0,0)+box([3.6,-6,-5],[2,12,10])+poly(ring([4.6,2,5.01],1,8),DLEFT,0)+poly(ring([4.6,-2,5.01],1,8),DLEFT,0),
+    zvk: ()=>tube([-40,0,0],[-1,0,0])+tube([1,0,0],[40,0,0])+clampX(-12,0,0)+clampX(12,0,0),
+    dorn: ()=>tube([0,0,0],[40,0,0],1.9)+box([18,-2.8,-2.8],[4,5.6,5.6]),
+    bohle: ()=>box([0,0,0],[300,4.5,28],[WTOP,WFRONT,WLEFT])+box([-0.5,-0.3,-0.3],[3,5.1,28.6])+box([297.5,-0.3,-0.3],[3,5.1,28.6]),
+    gtStahl: ()=>girder(400,50,STEEL,2.4), gtAlu: ()=>girder(400,50,ALU,2.4), gtSchwer: ()=>girder(400,75,STEEL,3),
+    rvRohr: ()=>tube([-30,0,0],[-1,0,0])+tube([1,0,0],[30,0,0])+box([-9,-3.6,-3.6],[18,7.2,7.2],[DTOP,DFRONT,DLEFT])+poly(ring([-4,3.62,0],1,8),'#333',0)+poly(ring([4,3.62,0],1,8),'#333',0),
+    rvGT: ()=>tube([0,0,0],[30,0,0],1.9)+box([13,-2.8,-2.8],[4,5.6,5.6])+box([3,-0.6,-3],[1.2,1.2,6],[DTOP,DFRONT,DLEFT])+box([26,-0.6,-3],[1.2,1.2,6],[DTOP,DFRONT,DLEFT]),
+    protectNetz: ()=>plane(250,200,'#E8EEF2',8,0.5), staubschutznetz: ()=>plane(250,200,'#DDE6EC',5,0.35), netz: ()=>plane(250,200,'rgba(255,255,255,.4)',15,0.9),
+    ddsNetz: ()=>plane(250,200,'#E8EEF2',10,0.5)+poly([P(90,80,0.2),P(160,80,0.2),P(160,110,0.2),P(90,110,0.2)],'#F2C200'),
+    planen: ()=>plane(250,200,'#E3ECF4',0,0), vlies: ()=>plane(250,200,'#ECE9E2',0,0),
+    werbeplane: ()=>plane(250,200,'#F4F6F8',0,0)+poly([P(0,80,0.2),P(250,80,0.2),P(250,130,0.2),P(0,130,0.2)],'#0069B3'),
+    etagenleiter: ()=>ladder(0,0,0,40,240,9,40), leiter: ()=>ladder(0,0,0,40,240,9,40),
+    fussplatte: ()=>box([-8,0,-8],[16,0.8,16])+tube([0,0.8,0],[0,25,0],2.1),
+    abstandsrohr: ()=>tube([0,0,0],[60,0,0])+box([60,-2.2,-2.2],[14,4.4,4.4],['#D8DDE1','#C0C7CD','#A8B0B7']),
+    rahmenSL70: ()=>slFrame(70), rahmenSL100: ()=>slFrame(100),
+    durchgangsrahmen: ()=>slFrame(150,tube([40,0,0],[40,150,0],2.2)+tube([110,0,0],[110,150,0],2.2)+tube([40,150,0],[110,150,0],2.2)),
+    lRahmenSL70: ()=>tube([0,0,0],[0,200,0])+tube([0,200,0],[0,222,0],1.9)+tube([0,194,0],[70,194,0])+tube([70,180,0],[70,214,0],2.2)+tube([0,178,0],[12,194,0],1.6),
+    lRahmenSL100: ()=>tube([0,0,0],[0,200,0])+tube([0,200,0],[0,222,0],1.9)+tube([0,194,0],[100,194,0])+tube([100,180,0],[100,214,0],2.2)+tube([0,178,0],[12,194,0],1.6),
+    traufrahmen: ()=>slFrame(70,tube([70,0,0],[70,300,0],2.4)+tube([0,250,0],[70,250,0],2.2)+tube([0,290,0],[70,290,0],2.2)+tube([0,200,0],[0,300,0],2.2)),
+    dachfangrahmen: ()=>tube([0,0,0],[0,200,0])+tube([100,0,0],[100,200,0])+plane2(100,100)+tube([0,100,0],[100,100,0])+tube([0,198,0],[100,198,0]),
+    auslegerrahmen: ()=>slFrame(70,tube([70,120,0],[130,194,0],2.2)+tube([70,194,0],[130,194,0],2.4)+tube([130,194,0],[130,214,0],2.2)),
+    abschlussSL70: ()=>tube([0,0,0],[0,100,0])+tube([70,0,0],[70,100,0])+tube([0,95,0],[70,95,0])+tube([0,50,0],[70,50,0])+box([0,0,-1],[70,15,2.4]),
+    abschlussSL100: ()=>tube([0,0,0],[0,100,0])+tube([100,0,0],[100,100,0])+tube([0,95,0],[100,95,0])+tube([0,50,0],[100,50,0])+box([0,0,-1],[100,15,2.4]),
+    absperrerSL70: ()=>tube([0,0,0],[0,30,0],2.2)+tube([0,30,0],[70,30,0])+tube([70,0,0],[70,30,0],2.2),
+    absperrerSL100: ()=>tube([0,0,0],[0,30,0],2.2)+tube([0,30,0],[100,30,0])+tube([100,0,0],[100,30,0],2.2),
+    gelaender: ()=>box([-1.5,-8,-1.5],[3,8,3],[DTOP,DFRONT,DLEFT])+tube([0,0,0],[250,0,0])+box([248.5,-8,-1.5],[3,8,3],[DTOP,DFRONT,DLEFT]),
+    seitengelaenderrahmen: ()=>tube([0,0,0],[0,100,0],2.2)+tube([70,0,0],[70,100,0],2.2)+tube([0,95,0],[70,95,0])+tube([0,50,0],[70,50,0]),
+    doppelseitengelaender: ()=>tube([0,0,0],[0,100,0],2.2)+tube([70,0,0],[70,100,0],2.2)+tube([140,0,0],[140,100,0],2.2)+tube([0,95,0],[140,95,0])+tube([0,50,0],[140,50,0]),
+    gelaenderpfosten: ()=>tube([0,-10,0],[0,0,0],1.9)+tube([0,0,0],[0,100,0])+box([2,92,-3],[5,4,6],[DTOP,DFRONT,DLEFT])+box([2,46,-3],[5,4,6],[DTOP,DFRONT,DLEFT]),
+    gelaenderpfostenstuetze: ()=>tube([0,0,0],[0,100,0])+tube([0,0,0],[0,0,60])+box([-2,-6,56],[4,8,4],[DTOP,DFRONT,DLEFT])+box([2,92,-3],[5,4,6],[DTOP,DFRONT,DLEFT])+box([2,46,-3],[5,4,6],[DTOP,DFRONT,DLEFT]),
+    schutzgitterstuetze: ()=>tube([0,0,0],[0,200,0])+tube([0,0,0],[0,0,60])+box([-2,-6,56],[4,8,4],[DTOP,DFRONT,DLEFT])+box([2,190,-3],[5,4,6],[DTOP,DFRONT,DLEFT])+box([2,100,-3],[5,4,6],[DTOP,DFRONT,DLEFT]),
+    untereDiabefestigung: ()=>tube([0,0,0],[40,0,0],2.2)+clampX(4,0,0)+box([38,-6,-1.5],[3,8,3],[DTOP,DFRONT,DLEFT]),
+    traverse70110: ()=>tube([0,0,0],[0,0,110])+clampX(0,0,8).replace(/^/,'')+box([-3.6,-3.6,100],[7.2,7.2,6],[DTOP,DFRONT,DLEFT]),
+    kippstiftkupplung: ()=>tube([0,-30,0],[0,30,0])+clampY(0,0,0)+box([3.6,-1.5,-1.5],[7,3,3],[TOP,FRONT,LEFT]),
+    druckZugKupplung: ()=>tube([0,-30,0],[0,30,0])+clampY(0,0,0)+box([3.6,-5,-4],[10,10,8])+poly(ring([9,5.01,0],1.4,8),'#333',0),
+    belagstraverse: ()=>tube([0,0,0],[0,0,70])+box([-1.5,-7,-2],[3,9,3],[DTOP,DFRONT,DLEFT])+box([-1.5,-7,69],[3,9,3],[DTOP,DFRONT,DLEFT]),
+  };
+  Object.keys(N).forEach(k=>{ B=[1e9,1e9,-1e9,-1e9]; const svg=N[k](); PART_PICS[k]={s:svg, b:B.slice()}; });
 })();
 
 function itemPopupHTML(){
@@ -5590,7 +5720,7 @@ function projekteHTML(){
 const APP_VERSION = '2026.12.16';
 // Interne Build-Nummer (JJJJMMTTnn) – bei JEDER Veröffentlichung hochzählen. Die App
 // vergleicht sie mit der Fassung auf dem Server und bietet dann „Jetzt aktualisieren“ an.
-const APP_BUILD = 2026121604;
+const APP_BUILD = 2026121605;
 async function checkAppUpdate(){
   try{
     if(location.protocol==='file:' || !navigator.onLine) return;

@@ -415,7 +415,16 @@ Rund-Schattierung (Rohre = gedrehte Rechtecke mit Verlauf), Holz, Schatten, imme
 Weiß; Verläufe `gpTube`/`gpTubeAlu`/`gpPlate`/`gpAlu`/`gpDark`/`gpWood`/`gpRos` liegen
 EINMAL im `<body>` (`#gpDefs`, außerhalb von `#app`). Angezeigt im Teile-Fenster (langes
 Drücken, `itemPopupHTML()`) und klein in jeder Teile-Zeile (`.t-pic`, statt Symbol) –
-Baustelle, Planen, Bearbeiten; ohne Zeichnung bleibt Symbol bzw. „Foto folgt“. Modul + Rahmen fertig (außer
+Baustelle, Planen, Bearbeiten; ohne Zeichnung bleibt Symbol bzw. „Foto folgt“.
+**3D wie im Katalog** (Nutzer: „noch mehr wie der Katalog, z. B. Konsole“): alle plettac-
+Teile (Modul contur + Rahmen SL) sind als kleine 3D-Modelle in echten cm-Maßen gebaut
+(Block „plettac-Teile in 3D“: `P()` = Schrägprojektion von oben, `tube()` Rohr Ø 48,3,
+`box()` Quader mit Ober-/Vorder-/linker Seite, `ros()` Lochscheibe, `headX()` Keilkopf mit
+Keil, `clampX/Y()` Kupplung, `deck()` Stahl-/Holzboden mit Lochreihen + Klauen,
+`slFrame()` SL-Rahmen, `konsoleM/S()` …). Die Grenzen werden beim Bauen gemessen
+(`PART_PICS[typ] = {s, b}`), `partPicSVG()` passt jede Zeichnung in den Rahmen ein
+(Linien `vector-effect: non-scaling-stroke`). Lift-/Kabelteile (nicht plettac) bleiben
+flache Zeichnungen (String-Einträge). Modul + Rahmen fertig (außer
 unklaren Teilen: Stiel-/Tellerverbinder, Anschraubteller – Nutzer fragen); Tribüne
 (Layher) noch offen. Prüfung `teile-bilder`, Bildschirmfotos `bilder-look`.
 
