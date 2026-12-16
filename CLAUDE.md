@@ -312,6 +312,8 @@ System = Reihenfolge im Excel). Daraus wird `CATALOG` erzeugt:
   OFFEN: übrige Gewichte, „Protecktrupfen“ (unklar, ob = Protect-Netz).
 - **Vlies** (`vlies`, Nutzer: „Fließ“, in ALLEN drei Listen, ohne Länge/Gewicht;
   Suche findet auch „Fließ“/„Fliess“ über `PART_ALIASES`). Prüfung `vlies`.
+- **Stiel-/Tellerverbinder** (`stielTellerVerbinder`, nur Modul, nach Anfangsstück,
+  ohne Länge/Gewicht; Suche auch „Stielverbinder“/„Tellerverbinder“). Prüfung `stiel-teller`.
   Prüfung `tribuene`.
 
 ## Gewicht (wichtig für den LKW)
@@ -400,6 +402,17 @@ qrcode-generator liegen mit Lizenz im Ordner `vendor/`.
 - Tests mit Playwright: Service Worker in Tests mit Supabase-Nachbau per
   `page.route` blockieren (`service_workers='block'`), sonst lädt der SW die
   echte Bibliothek an der Attrappe vorbei.
+
+## Spezialteile (Freitext)
+
+Nutzerwunsch „Textfeld für Spezial-Sachen, die wir nur 1× haben“: unter der
+Teile-Liste Feld „⭐ Spezialteile (nur 1× vorhanden)“ (`sonderFieldHTML()`,
+`#sonderText`, `state.sonderText` = Entwurf auf dem Gerät) – Baustelle, Planen und
+BV-Lieferung. Wird als `order.sonder` bzw. `pd.sonder` gespeichert (max. 1000
+Zeichen, `sonderNow()`), steht im Entwurf, auf allen Karten (`sonderBoxHTML()`) und
+auf Lieferschein/Druck. Bestellen geht auch NUR mit Spezialteil (ohne Katalogteil);
+das Lager kann so eine Bestellung ohne Packliste „Bereit melden“. „Nochmal
+bestellen“ übernimmt den Text. Prüfung `spezialteile`.
 
 ## REGEL: Bestellen überall gleich (Nutzerwunsch, gilt dauerhaft)
 
