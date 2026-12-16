@@ -938,6 +938,39 @@ module.exports = ({ switchRole, shot }) => {
       if (r.n < 90) p.push('zu wenige Zeichnungen: ' + r.n);
       return errs(errors, p);
     },
+    'bestellung-bearbeiten': async ({ page, errors }) => {
+      const p = [];
+      await switchRole(page, 'chef');
+      const id = await ev(page, () => {
+        let o = state.orders.find(x => x.status === 'Neu');
+        if (!o) { o = { id: state.orderCounter++, baustelle: 'Test', person: 'Max', items: [{ id: CATALOG[0].id, name: CATALOG[0].name, unit: 'Stk', qty: 2 }], status: 'Neu', time: nowStr() }; state.orders.push(o); }
+        state.chefTab = 'uebersicht'; render(); return o.id;
+      });
+      const btn = await page.$(`[data-action="oe-open"][data-kind="order"][data-id="${id}"]`);
+      if (!btn) p.push('Chef: Bearbeiten-Knopf fehlt'); else { await btn.click(); await page.waitForTimeout(200); }
+      if (!(await page.$('#oeSearch'))) p.push('Bearbeiten-Fenster geht nicht auf');
+      const newId = await ev(page, () => CATALOG.find(c => c.type === 'riegel').id);
+      await page.fill('#oeSearch', 'riegel'); await page.waitForTimeout(200);
+      await ev(page, nid => { state.oeDraft.order.slice().forEach(x => oeSetQty(x, 0)); oeSetQty(nid, 7); state.oeDraft.sonder = 'Sonderteil X'; render(); }, newId);
+      await page.click('[data-action="oe-save"]'); await page.waitForTimeout(300);
+      const o = await ev(page, i => { const o = state.orders.find(x => x.id === i); return { items: o.items.map(x => x.id + ':' + x.qty), sonder: o.sonder, by: o.changedBy, open: !!state.oeDraft }; }, id);
+      if (o.open || o.items.length !== 1 || o.items[0] !== newId + ':7' || o.sonder !== 'Sonderteil X' || !o.by) p.push('Speichern falsch: ' + JSON.stringify(o));
+      // leer speichern geht nicht
+      await ev(page, i => { openOrderEdit('order', i); state.oeDraft.order.slice().forEach(x => oeSetQty(x, 0)); state.oeDraft.sonder = ''; render(); }, id);
+      await page.click('[data-action="oe-save"]'); await page.waitForTimeout(200);
+      if (!(await ev(page, () => !!(state.oeDraft && state.oeDraft.warn)))) p.push('Leere Bestellung wurde gespeichert');
+      await ev(page, () => { state.oeDraft = null; render(); });
+      // geplante Lieferung (Chef)
+      const pdOk = await ev(page, () => { const pd = state.plannedDeliveries[0]; if (!pd) return 'none'; openOrderEdit('plan', pd.id); oeSetQty(state.oeDraft.order[0] || CATALOG[0].id, 3); return pd.id; });
+      if (pdOk !== 'none') { await page.click('[data-action="oe-save"]'); await page.waitForTimeout(200);
+        const ch = await ev(page, i => !!state.plannedDeliveries.find(x => x.id === i).changedBy, pdOk); if (!ch) p.push('Geplante Lieferung nicht geändert'); }
+      // Rechte
+      const r = await ev(page, i => { const o = state.orders.find(x => x.id === i); const was = state.role; const res = {};
+        for (const [role, name] of [['lager', 'X'], ['fahrer', 'X'], ['baustelle', 'Fremd'], ['baustelle', o.person]]) { state.role = role; state.name = name; res[role + ':' + name] = canEditOrder(o); }
+        state.role = was; return res; }, id);
+      if (!r['lager:X'] || r['fahrer:X'] || r['baustelle:Fremd'] || !r['baustelle:Max']) p.push('Rechte falsch: ' + JSON.stringify(r));
+      return errs(errors, p);
+    },
     // Einstellungen: Lager-Standort (nur Chef ändert), Hell/Dunkel pro Gerät, Sprache
     'einstellungen': async ({ page, errors }) => {
       const p = [];
