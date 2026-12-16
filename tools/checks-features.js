@@ -853,6 +853,16 @@ module.exports = ({ switchRole, shot }) => {
       await page.waitForTimeout(300); await shot(page, 'look-bv', 'chef', 390, false);
       return errs(errors, p);
     },
+    // nur Bildschirmfotos: Teile-Fenster mit Zeichnung (nicht im all-Lauf)
+    'bilder-look': async ({ page, errors }) => {
+      await switchRole(page, 'baustelle');
+      for (const typ of ['stielMZ', 'konsole70M', 'rahmenSL70']) {
+        await ev(page, t => { state.itemPopup = CATALOG.find(c => c.type === t).id; render(); }, typ);
+        await page.waitForTimeout(400); await shot(page, 'pic-' + typ, 'baustelle', 390, false);
+      }
+      await ev(page, () => { state.itemPopup = null; render(); });
+      return errs(errors, []);
+    },
     // Vlies (umgangssprachlich „Fließ“) in allen drei Teile-Listen, Suche findet beide Schreibweisen
     'vlies': async ({ page, errors }) => {
       const p = [];
@@ -912,6 +922,20 @@ module.exports = ({ switchRole, shot }) => {
       await page.click('[data-action="add-planned-delivery"]'); await page.waitForTimeout(300);
       const pd = await ev(page, () => state.plannedDeliveries[state.plannedDeliveries.length - 1]);
       if (await ev(page, () => state.plannedDeliveries.length) !== pdN + 1 || pd.sonder !== 'Alu-Treppe Sonder') p.push('Geplante Lieferung ohne Spezialteil');
+      return errs(errors, p);
+    },
+    'teile-bilder': async ({ page, errors }) => {
+      const p = [];
+      await switchRole(page, 'baustelle');
+      const r = await ev(page, () => {
+        const got = id => { state.itemPopup = id; render(); const ph = document.querySelector('.item-popup-photo'); const x = { pic: !!(ph && ph.querySelector('svg.part-pic')) }; state.itemPopup = null; render(); return x.pic; };
+        const typen = [...new Set(CATALOG.map(c => c.type))];
+        const ohne = typen.filter(t => !PART_PICS[t]);
+        return { stiel: got(CATALOG.find(c => c.type === 'stielMZ').id), rahmen: got(CATALOG.find(c => c.type === 'rahmenSL70').id), trib: got(CATALOG.find(c => c.type === 'tStiel').id), n: typen.length - ohne.length };
+      });
+      if (!r.stiel || !r.rahmen) p.push('Zeichnung fehlt im Teile-Fenster: ' + JSON.stringify(r));
+      if (r.trib) p.push('Tribüne sollte noch „Foto folgt“ zeigen');
+      if (r.n < 90) p.push('zu wenige Zeichnungen: ' + r.n);
       return errs(errors, p);
     },
     // Einstellungen: Lager-Standort (nur Chef ändert), Hell/Dunkel pro Gerät, Sprache

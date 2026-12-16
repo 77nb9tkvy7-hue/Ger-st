@@ -26,7 +26,7 @@
        beiden Modi kräftig genug, damit der Text lesbar bleibt (--accent
        wird im Dunkelmodus bewusst heller, siehe unten). */
     --accent-solid:#0069B3;
-    --surface-2:#F1F4F6; --icon-tile:#FFF9C4; --zebra:#F6F8FA;
+    --surface-2:#F1F4F6; --pic-metal:#DDE6EE; --pic-alu:#EEF3F7; --pic-wood:#E9C48A; --icon-tile:#FFF9C4; --zebra:#F6F8FA;
     --disabled-bg:#CBD5E1; --disabled-fg:#F8FAFC;
     --amber:#F59E0B; --blue:#2563EB; --green:#16A34A; --red:#DC2626;
     --shadow:0 6px 18px rgba(23,36,45,0.07);
@@ -50,7 +50,7 @@
     :root:not([data-theme="light"]){
       --bg:#0C161F; --card:#122130; --ink:#EAF1F6; --muted:#A9B8C4; --line:#233242; --line-strong:#324457;
       --accent:#5CAEEA; --accent-dark:#8FCBFA; --accent-soft:rgba(92,174,234,0.14);
-      --surface-2:#18262F; --icon-tile:rgba(255,238,0,0.12); --zebra:#0F1D29;
+      --surface-2:#18262F; --pic-metal:#2B3E4D; --pic-alu:#22333F; --pic-wood:#8C6B3E; --icon-tile:rgba(255,238,0,0.12); --zebra:#0F1D29;
       --disabled-bg:#233242; --disabled-fg:#5B6B79;
       --red:#F87171; --green:#4ADE80;
       --dp-gruen:#BFDDB0; --dp-blau:#AECBE6; --dp-rosa:#E9BFE3; --dp-gelb:#F0E1A0; --dp-grau:#C3C9D0; --dp-rot:#B71C1C; --dp-dblau:#174C8C; --dp-extra:#C3C9D0;
@@ -60,7 +60,7 @@
   :root[data-theme="dark"]{
       --bg:#0C161F; --card:#122130; --ink:#EAF1F6; --muted:#A9B8C4; --line:#233242; --line-strong:#324457;
       --accent:#5CAEEA; --accent-dark:#8FCBFA; --accent-soft:rgba(92,174,234,0.14);
-      --surface-2:#18262F; --icon-tile:rgba(255,238,0,0.12); --zebra:#0F1D29;
+      --surface-2:#18262F; --pic-metal:#2B3E4D; --pic-alu:#22333F; --pic-wood:#8C6B3E; --icon-tile:rgba(255,238,0,0.12); --zebra:#0F1D29;
       --disabled-bg:#233242; --disabled-fg:#5B6B79;
       --red:#F87171; --green:#4ADE80;
       --dp-gruen:#BFDDB0; --dp-blau:#AECBE6; --dp-rosa:#E9BFE3; --dp-gelb:#F0E1A0; --dp-grau:#C3C9D0; --dp-rot:#B71C1C; --dp-dblau:#174C8C; --dp-extra:#C3C9D0;
@@ -229,6 +229,8 @@
   .item-popup{background:var(--card);border-radius:20px;padding:24px;max-width:300px;width:88%;margin:auto;text-align:center;}
   .item-popup-photo{aspect-ratio:4/3;border:1.5px dashed var(--line-strong);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--accent);background:var(--zebra);margin-bottom:14px;}
   .item-popup-photo svg{width:40px;height:40px;}
+  .item-popup-photo.has-pic{border-style:solid;border-color:var(--line);}
+  .item-popup-photo svg.part-pic{width:92%;height:auto;max-height:100%;}
   .item-popup-photo span{font-size:13px;color:var(--muted);letter-spacing:0.03em;}
   .item-popup-name{font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:700;}
   .item-popup-unit{font-size:13px;color:var(--muted);margin:2px 0 14px 0;}
@@ -3329,12 +3331,127 @@ function catalogHTML(){
   </div>`;
 }
 
+// ---- Teile-Zeichnungen (eigene Strichzeichnungen, nach Maßen/Form aus den plettac-Katalogen
+// selbst gezeichnet, nichts kopiert). partPicSVG(typ) liefert ein SVG oder '' (dann "Foto folgt").
+const PART_PICS = (()=>{
+  const M='var(--pic-metal)', A='var(--pic-alu)', Y='#FFE100', W='var(--pic-wood)';
+  const r=(x,y,w,h,f=M,rx=2)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}"/>`;
+  const l=(x1,y1,x2,y2,sw=2.5,da)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="${sw}"${da?` stroke-dasharray="${da}" opacity=".45"`:''}/>`;
+  const p=(d,f='none')=>`<path d="${d}" fill="${f}"/>`;
+  const c=(x,y,rr,f=M)=>`<circle cx="${x}" cy="${y}" r="${rr}" fill="${f}"/>`;
+  const e=(x,y,rx,ry,f=Y)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}"/>`;
+  // Rohr: dunkle Kontur + helle Füllung (zwei Linien übereinander)
+  const tb=(x1,y1,x2,y2,w=9,f=M)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="${w+5}" stroke-linecap="round"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${f}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const ros=(x,y)=>e(x,y,17,5)+e(x,y,5,1.6,M);                  // Lochscheibe (Teller)
+  const head=(x,y,d)=>r(d<0?x-14:x,y-11,14,22,M,3)+p(`M${x+d*7-3} ${y-22}h6l-1.5 44h-3z`,Y); // Keilkopf mit Keil
+  const clamp=(x,y,f=M)=>c(x,y,12,f)+l(x+12,y,x+24,y,3)+r(x+22,y-6,7,12,Y,1.5);
+  const thread=(x,y1,y2)=>{let s='';for(let y=y1;y<y2;y+=7)s+=l(x-4,y,x+4,y+3,1.4);return s;};
+  const deck=(f,holes,grain)=>{let s=p('M20 98L170 98L220 62L70 62Z',f)+p('M20 98L170 98L170 108L20 108Z',f)+p('M170 98L220 62L220 72L170 108Z',f);
+    if(holes)for(let i=0;i<9;i++)for(let j=0;j<3;j++){const x=40+i*16+j*12,y=89-j*9;s+=e(x,y,3,1.4,'none');}
+    if(grain)for(let j=1;j<4;j++)s+=l(20+j*12.5,98-j*9,170+j*12.5,98-j*9,1.2);
+    return s+p('M20 98h-8v10h8',Y)+p('M70 62h-8v8',Y);};
+  const ladder=(x1,y1,x2,y2,n=7)=>{let s=tb(x1,y1,x2,y2,5)+tb(x1+30,y1,x2+30,y2,5);for(let i=1;i<n;i++){const t=i/n,x=x1+(x2-x1)*t,y=y1+(y2-y1)*t;s+=l(x,y,x+30,y,3);}return s;};
+  const frame=(w,ext)=>{const a=120-w/2,b=120+w/2;return tb(a,22,a,140)+tb(b,22,b,140)+tb(a,30,b,30,7)+p(`M${a} 42l14 -12h-14z`,M)+p(`M${b} 42l-14 -12h14z`,M)
+    +tb(a,8,a,22,6)+tb(b,8,b,22,6)+c(a+6,70,3.5,Y)+c(b-6,70,3.5,Y)+c(a+6,110,3.5,Y)+c(b-6,110,3.5,Y)+(ext||'');};
+  const board=(x1,x2,f=M,h=24)=>p(`M${x1} 78L${x2} 78L${x2+10} 70L${x1+10} 70Z`,f)+r(x1,78,x2-x1,h,f,1)+r(x1+4,82,8,h-8,Y,1)+r(x2-12,82,8,h-8,Y,1);
+  const cloth=(f,inner)=>r(30,25,180,105,f,3)+(inner||'')+[40,80,120,160,200].map(x=>c(x,31,3,'none')).join('');
+  const grid=(step,sw)=>{let s='';for(let x=30+step;x<210;x+=step)s+=l(x,25,x,130,sw);for(let y=25+step;y<130;y+=step)s+=l(30,y,210,y,sw);return s;};
+  const girder=(f,w,h)=>{let s=tb(15,75-h,225,75-h,w,f)+tb(15,75+h,225,75+h,w,f);for(let x=15,i=0;x<225;x+=30,i++)s+=l(x,75+h*(i%2?-1:1),x+30,75+h*(i%2?1:-1),4);return s;};
+  const stiel=(zapfen,top=22)=>(zapfen?tb(120,6,120,top,6):'')+tb(120,top,120,140,10)+ros(120,top+20)+ros(120,top+62)+ros(120,top+104);
+  const konsole=(len)=>{const x2=45+len;return head(45,50,1)+tb(59,50,x2,50,8)+tb(45+len*0.65,50,52,118,7)+tb(x2,30,x2,62,6)+r(42,108,10,18,M,2);};
+  const stair=(rail)=>{let s=tb(30,135,205,30,6)+tb(45,140,220,35,6);for(let i=1;i<9;i++){const x=30+i*19.5,y=135-i*11.7;s+=p(`M${x} ${y}l15 5l0 3l-15 -5z`,M);}
+    if(rail)s=tb(30,95,210,5,6)+[50,110,170].map(x=>tb(x,140-(x-30)*0.5,x,97-(x-30)*0.5,5)).join('')+tb(30,140,210,50,5);return s;};
+  const D = {
+    spindel: r(80,130,80,8)+tb(120,40,120,128,8)+thread(120,46,124)+p('M96 66h48l8 9h-64z',Y),
+    spindelLang: r(80,132,80,8)+tb(120,10,120,130,8)+thread(120,16,126)+p('M96 40h48l8 9h-64z',Y),
+    kippspindel: p('M78 138L162 124L163 131L79 145Z',M)+c(120,121,7)+tb(120,40,120,114,8)+thread(120,46,110)+p('M96 62h48l8 9h-64z',Y),
+    unterlage: p('M30 100L170 100L210 76L70 76Z',W)+r(30,100,140,30,W,0)+p('M170 100L210 76L210 106L170 130Z',W)+l(40,112,160,112,1.2)+l(40,120,150,120,1.2),
+    stielMZ: stiel(true), stielOZ: stiel(false),
+    anfangsstueck: tb(120,40,120,138,13)+ros(120,118)+r(110,128,20,12,M,2),
+    riegel: tb(54,75,186,75,8)+head(54,75,-1)+head(186,75,1),
+    auflagerriegel: r(54,66,132,18,M,2)+l(58,72,182,72,1.5)+head(54,75,-1)+head(186,75,1),
+    diagonaleM: l(45,10,45,145,2,'5 5')+l(195,10,195,145,2,'5 5')+tb(58,128,182,28,8)+c(52,133,8,Y)+c(188,23,8,Y),
+    diagonaleS: l(45,10,45,145,2,'5 5')+l(195,10,195,145,2,'5 5')+tb(58,128,182,28,8)+p('M44 128l14 8',Y)+c(50,132,4,'none')+c(190,24,4,'none'),
+    belag: deck(M,true), belagHolz: deck(W,false,true),
+    leitergang: deck(M,true)+p('M60 92L130 92L160 70L90 70Z',Y)+ladder(70,108,60,148,3),
+    durchstiegstafelSL70: deck(M,true)+p('M60 92L130 92L160 70L90 70Z',Y),
+    durchstiegstafelSL100: deck(M,true)+p('M60 92L130 92L160 70L90 70Z',Y),
+    konsole30M: konsole(55), konsole70M: konsole(100), konsole100M: konsole(140),
+    konsole30S: konsole(55), konsole70S: konsole(100), konsole100S: konsole(140),
+    abhubsicherungM: r(30,70,180,9,M,2)+p('M30 70q-12 0 -12 14',Y)+p('M210 70q12 0 12 14',Y),
+    ringschraubeM: tb(50,75,165,75,6)+thread(0,0,0)+[60,72,84,96,108,120,132,144,156].map(x=>l(x,70,x+4,80,1.4)).join('')+`<circle cx="185" cy="75" r="16" fill="none" stroke-width="7"/>`,
+    ringschraubeS: tb(50,75,165,75,6)+[60,72,84,96,108,120,132,144,156].map(x=>l(x,70,x+4,80,1.4)).join('')+`<circle cx="185" cy="75" r="16" fill="none" stroke-width="7"/>`,
+    anker: tb(60,75,210,75,8)+`<path d="M60 75q-26 0 -26 22q0 18 18 18" fill="none" stroke-width="9" stroke-linecap="round"/>`+clamp(190,75),
+    bordbrett: board(20,220), stirnbordbrett: board(70,170), stirnbordbrettSL70: board(80,160), stirnbordbrettSL100: board(65,175),
+    treppenlauf: stair(false), treppengelaender: stair(true), treppenwange: tb(30,135,205,30,8)+[1,3,5,7].map(i=>r(30+i*19.5,128-i*11.7,10,5,Y,1)).join(''),
+    rohr: tb(15,75,225,75,10)+e(15,75,3,5,'none')+e(225,75,3,5,'none'),
+    nk: tb(30,75,210,75,8)+tb(120,10,120,140,8)+r(106,61,28,28,M,5)+l(134,68,150,68,3)+r(148,62,8,12,Y,1.5)+l(134,82,150,82,3)+r(148,76,8,12,Y,1.5),
+    dk: tb(25,75,215,75,8)+tb(60,140,180,10,8)+c(110,75,13)+c(130,75,13)+c(120,75,4,Y)+r(98,90,8,12,Y,1.5)+r(134,50,8,12,Y,1.5),
+    stosskupplung: tb(15,75,118,75,9)+tb(122,75,225,75,9)+r(92,60,56,30,M,6)+r(114,90,12,10,Y,1.5),
+    keilkopfkupplung: tb(70,15,70,140,8)+clamp(70,75)+tb(96,75,140,75,6)+head(140,75,1),
+    doppelkeilkopf: head(106,75,-1)+head(134,75,1)+r(106,68,28,14,M,2),
+    anschraubkupplung: tb(70,15,70,140,8)+c(70,75,12)+r(84,55,16,40,M,2)+c(92,64,3,Y)+c(92,86,3,Y),
+    zvk: tb(15,75,116,75,9)+tb(124,75,225,75,9)+l(80,75,160,75,3,'4 3')+clamp(95,75)+clamp(145,75),
+    dorn: tb(50,75,190,75,7)+r(112,64,16,22,M,2)+c(70,75,2.5,Y)+c(170,75,2.5,Y),
+    bohle: p('M15 80L215 80L228 66L28 66Z',W)+r(15,80,200,22,W,1)+p('M215 80L228 66L228 88L215 102Z',W)+l(25,91,205,91,1.2)+r(15,80,6,22,M,1)+r(209,80,6,22,M,1),
+    gtStahl: girder(M,6,32), gtAlu: girder(A,6,32), gtSchwer: girder(M,9,42),
+    rvRohr: tb(30,75,112,75,9)+tb(128,75,210,75,9)+r(92,62,56,26,M,5)+c(106,75,3,Y)+c(134,75,3,Y),
+    rvGT: tb(60,75,180,75,7)+r(112,62,16,26,M,2)+c(78,75,3,Y)+c(162,75,3,Y),
+    protectNetz: cloth(A,grid(9,1)), staubschutznetz: cloth(A,grid(6,0.8)), netz: cloth('none',grid(15,1.6)), ddsNetz: cloth(A,grid(12,1.2)+r(90,65,60,22,Y,3)),
+    planen: cloth(A,l(80,25,95,130,1.2)+l(150,25,140,130,1.2)),
+    vlies: cloth('var(--pic-wood)',`<path d="M40 60q20 -8 40 0t40 0t40 0t40 0M40 95q20 -8 40 0t40 0t40 0t40 0" fill="none" stroke-width="1.2"/>`),
+    werbeplane: cloth(A,r(30,60,180,34,Y,0)),
+    etagenleiter: ladder(70,140,95,10,9), leiter: ladder(70,140,95,10,9),
+    fussplatte: r(80,128,80,10)+tb(120,60,120,126,9),
+    abstandsrohr: tb(40,75,170,75,9)+r(170,67,50,16,Y,3)+[180,190,200,210].map(x=>l(x,67,x,83,1.2)).join(''),
+    rahmenSL70: frame(70), rahmenSL100: frame(100),
+    durchgangsrahmen: frame(160,tb(80,60,80,140,7)+tb(160,60,160,140,7)+p('M80 60Q120 20 160 60',M)),
+    lRahmenSL70: tb(85,22,85,140)+tb(85,30,175,30,7)+tb(175,8,175,40,6)+p('M85 42l14 -12h-14z',M),
+    lRahmenSL100: tb(70,22,70,140)+tb(70,30,190,30,7)+tb(190,8,190,40,6)+p('M70 42l14 -12h-14z',M),
+    traufrahmen: frame(70,tb(155,8,155,140,7)+tb(85,8,155,8,6)+tb(155,50,200,50,6)),
+    dachfangrahmen: tb(70,140,70,15)+tb(170,140,170,15)+r(70,15,100,70,A,2)+[82,94,106,118,130,142,154].map(x=>l(x,15,x,85,0.8)).join('')+[27,39,51,63,75].map(y=>l(70,y,170,y,0.8)).join('')+tb(70,100,170,100,7),
+    auslegerrahmen: frame(70,tb(155,60,215,60,6)+tb(155,110,205,62,6)),
+    abschlussSL70: tb(85,30,85,140)+tb(155,30,155,140)+tb(85,40,155,40,6)+tb(85,85,155,85,6)+r(85,122,70,12,M,1),
+    abschlussSL100: tb(70,30,70,140)+tb(170,30,170,140)+tb(70,40,170,40,6)+tb(70,85,170,85,6)+r(70,122,100,12,M,1),
+    absperrerSL70: tb(85,60,155,60,7)+tb(85,60,85,100,6)+tb(155,60,155,100,6),
+    absperrerSL100: tb(70,60,170,60,7)+tb(70,60,70,100,6)+tb(170,60,170,100,6),
+    gelaender: tb(20,70,220,70,8)+r(24,70,8,16,Y,1)+r(208,70,8,16,Y,1),
+    seitengelaenderrahmen: tb(60,40,180,40,7)+tb(60,90,180,90,7)+tb(70,30,70,110,6)+tb(170,30,170,110,6),
+    doppelseitengelaender: tb(40,40,200,40,7)+tb(40,90,200,90,7)+tb(50,30,50,110,6)+tb(120,40,120,90,5)+tb(190,30,190,110,6),
+    gelaenderpfosten: tb(120,15,120,140,9)+r(128,40,12,8,Y,1)+r(128,85,12,8,Y,1)+tb(120,140,120,148,5),
+    gelaenderpfostenstuetze: tb(90,15,90,130,9)+tb(90,130,190,130,8)+r(180,118,8,12,Y,1)+r(98,40,12,8,Y,1)+r(98,85,12,8,Y,1),
+    schutzgitterstuetze: tb(90,10,90,130,9)+tb(90,130,190,130,8)+r(180,118,8,12,Y,1)+r(98,30,12,8,Y,1)+r(98,70,12,8,Y,1),
+    untereDiabefestigung: tb(60,75,170,75,7)+clamp(60,75)+p('M170 75q20 0 20 18',Y),
+    traverse70110: tb(25,75,215,75,9)+clamp(55,75)+clamp(170,75),
+    kippstiftkupplung: tb(90,15,90,140,8)+clamp(90,75)+r(118,60,14,10,Y,2),
+    druckZugKupplung: tb(90,15,90,140,8)+clamp(90,75)+r(124,62,30,26,M,3)+c(139,75,4,Y),
+    belagstraverse: tb(30,75,210,75,9)+p('M30 75q-14 0 -14 16',Y)+p('M210 75q14 0 14 16',Y)+p('M80 66h80',Y),
+    blitzbinder: `<ellipse cx="110" cy="75" rx="55" ry="30" fill="none" stroke-width="6"/>`+r(150,62,22,18,Y,3)+tb(172,71,225,71,3),
+    aufzug500: tb(150,5,150,145,6)+tb(180,5,180,145,6)+[20,50,80,110,140].map(y=>l(150,y,180,y-30,3)).join('')+r(40,80,100,40,M,3)+tb(40,60,140,60,5)+r(140,90,12,18,Y,2),
+    aufzug1500: tb(160,5,160,145,7)+tb(195,5,195,145,7)+[20,50,80,110,140].map(y=>l(160,y,195,y-30,3)).join('')+r(20,70,130,50,M,3)+tb(20,50,150,50,5)+r(150,85,12,20,Y,2),
+    mast: tb(100,5,100,145,7)+tb(140,5,140,145,7)+[25,55,85,115,145].map(y=>l(100,y,140,y-30,3)).join(''),
+    masthalter: tb(40,75,180,75,8)+clamp(60,75)+clamp(160,75)+r(180,60,24,30,M,3),
+    kabel16: [14,24,34,44].map(rr=>`<ellipse cx="100" cy="80" rx="${rr+16}" ry="${rr}" fill="none" stroke-width="3"/>`).join('')+tb(160,80,200,80,4)+r(198,70,24,20,Y,4),
+    kabel32: [14,24,34,44,54].map(rr=>`<ellipse cx="95" cy="80" rx="${rr+14}" ry="${rr*0.9}" fill="none" stroke-width="3.5"/>`).join('')+tb(160,80,198,80,5)+r(196,68,28,24,Y,4),
+    kabelfuehrung: tb(60,40,60,130,8)+`<path d="M60 70h60q20 0 20 20t-20 20" fill="none" stroke-width="6"/>`,
+    etagentor: r(50,30,140,100,'none',3)+[70,90,110,130,150,170].map(x=>l(x,30,x,130,3)).join('')+r(185,70,10,18,Y,2),
+    etagenstop: tb(40,75,200,75,8)+r(190,60,20,30,Y,3),
+    endschalter: r(80,45,70,65,M,6)+tb(150,60,195,40,4)+c(198,38,6,Y)+c(115,78,10,'none'),
+    blinkstecker: r(60,70,60,30,M,6)+tb(40,85,60,85,4)+c(150,85,20,Y)+l(150,58,150,48,3)+l(172,70,182,64,3)+l(128,70,118,64,3),
+  };
+  return D;
+})();
+function partPicSVG(type){
+  const d = PART_PICS[type];
+  return d ? `<svg class="part-pic" viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true">${d}</svg>` : '';
+}
+
 function itemPopupHTML(){
   const it = CATALOG.find(c=>c.id===state.itemPopup);
   if(!it) return '';
   return `<div class="overlay overlay-center" data-action="close-item-popup-bg">
     <div class="item-popup">
-      <div class="item-popup-photo">${ICONS[it.icon]}<span>${t('fotoFolgt')}</span></div>
+      <div class="item-popup-photo${partPicSVG(it.type)? ' has-pic':''}">${partPicSVG(it.type) || ICONS[it.icon]+'<span>'+t('fotoFolgt')+'</span>'}</div>
       <div class="item-popup-name">${itemName(it)}</div>
       <div class="item-popup-unit">${unitLabel(it.unit)}${it.kg!=null? ` · ${it.kg.toLocaleString(LOCALES[state.lang]||'de-DE')} kg ${t('perPiece')}`:''}</div>
       ${qtyControlHTML(it)}
