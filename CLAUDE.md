@@ -370,8 +370,10 @@ den tatsächlich bestellten Teilen gedruckt wird. Mengen werden dabei
 über `formatPackages()` in Pakete umgerechnet, wenn das Teil ein
 `pkg`-Feld hat.
 
-Der Lieferschein hat zusätzlich eine Gewichts-Spalte und darunter das
-Gesamtgewicht (siehe „Gewicht").
+Lieferschein (und Druck der geplanten Lieferung): Nutzerwunsch „Gewicht nur am Ende,
+sonst Kästchen zum Abhaken oder Durchstreichen“ – Spalten: leeres Kästchen (`.ls-chk`/
+`.ls-box`), Teil, Menge; KEINE Gewichts-Spalte mehr, nur unten das Gesamtgewicht.
+Spezialteile-Zeile hat ebenfalls ein Kästchen.
 
 ## PWA / „Wie eine App" nutzbar
 

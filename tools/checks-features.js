@@ -707,10 +707,11 @@ module.exports = ({ switchRole, shot }) => {
         let printed = false; const real = window.print; window.print = () => { printed = true; };
         b.click(); window.print = real;
         const area = document.getElementById('printArea');
-        return { printed, rows: area.querySelectorAll('.ls-items tbody tr').length, h1: area.querySelector('h1') && area.querySelector('h1').textContent };
+        return { printed, rows: area.querySelectorAll('.ls-items tbody tr').length, boxes: area.querySelectorAll('.ls-items tbody .ls-box').length, cols: area.querySelectorAll('.ls-items thead th').length, h1: area.querySelector('h1') && area.querySelector('h1').textContent };
       });
       if (pr.noBtn) p.push('kein Druck-Knopf an geplanter Lieferung');
       else if (!pr.printed || !pr.rows) p.push('geplante Lieferung nicht gedruckt: ' + JSON.stringify(pr));
+      else if (pr.boxes !== pr.rows || pr.cols !== 3) p.push('Lieferschein: Kästchen/Spalten falsch: ' + JSON.stringify(pr));
       return errs(errors, p);
     },
     // Geplante Lieferungen: groß öffnen (alle Rollen), Drucken, Löschen nur Chef mit zwei Rückfragen
@@ -867,6 +868,9 @@ module.exports = ({ switchRole, shot }) => {
       await page.waitForTimeout(400); await shot(page, 'oe-handy', 'chef', 390, false);
       await page.setViewportSize({ width: 1280, height: 820 }); await page.waitForTimeout(400); await shot(page, 'oe-pc', 'chef', 1280, false);
       await ev(page, () => closeOrderEdit());
+      await page.setViewportSize({ width: 800, height: 1000 });
+      await ev(page, () => { const o = state.orders.find(x => x.items.length > 1) || state.orders[0]; const real = window.print; window.print = () => {}; printOrder(o.id); window.print = real; });
+      await page.emulateMedia({ media: 'print' }); await page.waitForTimeout(300); await shot(page, 'lieferschein', 'chef', 800, false); await page.emulateMedia({ media: 'screen' });
       return errs(errors, []);
     },
     // Vlies (umgangssprachlich „Fließ“) in allen drei Teile-Listen, Suche findet beide Schreibweisen
