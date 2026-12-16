@@ -14,7 +14,7 @@
 //     gehen immer direkt ins Netz.
 // - Empfängt Push-Nachrichten (verschickt von der Supabase Edge Function
 //   "send-push") und zeigt sie an -- auch wenn die App geschlossen ist.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL = 'geruest-shell-' + VERSION;
 const RUNTIME = 'geruest-runtime-' + VERSION;
 const APP_PAGE = './geruest-bestell-app.html';
@@ -66,7 +66,7 @@ self.addEventListener('fetch', (event) => {
 async function pageNetworkFirst(event, req) {
   const cache = await caches.open(SHELL);
   const cached = async () => (await cache.match(req, { ignoreSearch: true })) || (await cache.match(APP_PAGE));
-  const net = fetch(req).then((res) => {
+  const net = fetch(req, { cache: 'no-cache' }).then((res) => {
     if (res && res.ok) {
       const copy = res.clone();
       event.waitUntil(cache.put(new URL(req.url).pathname.endsWith('/') ? req.url : stripSearch(req.url), copy).catch(() => {}));
