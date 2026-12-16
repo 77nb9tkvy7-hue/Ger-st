@@ -582,6 +582,15 @@ es nur für eine Stelle gelten soll. Gemeinsame Bausteine nutzen (`artListHTML()
    Baustelle nur die eigene, solange „Neu“ (danach Hinweis `orderDelTooLate`);
    zwei Rückfragen (`orderDelAsk1`/`orderDelAsk2`); Lagerbestand bleibt
    unverändert. Prüfung `bestellung-loeschen`.
+   **Bestellschein bearbeiten** (Nutzerwunsch, `oe-open`, `openOrderEdit()`,
+   `orderEditHTML()`, `state.oeDraft = {kind:'order'|'plan', id, items, order, sonder,
+   search}`): „✏ Bearbeiten“ auf der Karte – Bestellung: Chef und Lager solange Neu/In
+   Bearbeitung, Baustelle die eigene solange Neu (`canEditOrder()`); geplante Lieferung:
+   nur Chef. Mengen ändern (0 = weg), Teile über Suche dazu, Spezialteile-Text.
+   `saveOrderEdit()` prüft die Rechte erneut, setzt `changedBy`/`changedAt` (Karte zeigt
+   „✏ geändert von …“) und bei Bestellungen `pick = {}` (Packliste neu, Hinweis
+   `oePickReset`). Leer speichern geht nicht. Pausiert das 4-s-Neuzeichnen. Prüfung
+   `bestellung-bearbeiten`.
    Gilt genauso in `demo.html`.
    „Planen": Lieferungen im Voraus planen. „Personal": Mitarbeiter,
    Rollen und Passwörter verwalten (siehe „Anmeldung"). Die Rolle ist
