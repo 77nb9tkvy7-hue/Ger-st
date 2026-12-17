@@ -160,9 +160,8 @@
   .qty-ctl button:active{background:var(--accent-soft);color:var(--accent-dark);}
   .qty-ctl .qty-num{width:64px;height:48px;padding:0;margin:0;border-left:1px solid var(--line-strong);border-right:1px solid var(--line-strong);font-weight:800;font-size:18px;color:var(--ink);font-family:inherit;font-variant-numeric:tabular-nums;background:transparent;border-top:none;border-bottom:none;border-radius:0;cursor:pointer;}
   .qty-ctl .qty-num.zero{color:var(--muted);font-weight:600;}
-  /* Mengen-Kasten (− Zahl +): ganz dünne Linie ums Ganze, gelb sobald eine Menge drin ist (Nutzerwunsch) */
-  .qty-ctl{border-width:1px;}
-  .qty-ctl:has(.qty-num:not(.zero)),.qty-ctl:has(.qty-val:not(:placeholder-shown)){border-color:#F2D000;box-shadow:0 0 0 1px #F2D000;}
+  /* Mengen-Kasten (− Zahl +): ganz dünne gelbe Linie ums Ganze, IMMER (Nutzerwunsch) */
+  .qty-ctl{border:1px solid #F2D000;box-shadow:0 0 0 1px #F2D000;}
   .qty-ctl .qty-val{width:56px;height:48px;padding:0;margin:0;text-align:center;font-variant-numeric:tabular-nums;font-weight:700;font-size:16px;border:none;border-left:1px solid var(--line-strong);border-right:1px solid var(--line-strong);border-radius:0;background:transparent;color:var(--ink);font-family:inherit;-moz-appearance:textfield;appearance:textfield;}
   .qty-ctl .qty-num:active{background:var(--accent-soft);}
   /* Schnellwahl: Chips in der zweiten Zeile der Variant-Zeile */
@@ -5853,7 +5852,7 @@ function projekteHTML(){
 const APP_VERSION = '2026.12.17';
 // Interne Build-Nummer (JJJJMMTTnn) – bei JEDER Veröffentlichung hochzählen. Die App
 // vergleicht sie mit der Fassung auf dem Server und bietet dann „Jetzt aktualisieren“ an.
-const APP_BUILD = 2026121702;
+const APP_BUILD = 2026121703;
 async function checkAppUpdate(){
   try{
     if(location.protocol==='file:' || !navigator.onLine) return;
