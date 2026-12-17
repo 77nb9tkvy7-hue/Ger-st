@@ -495,8 +495,9 @@ es nur für eine Stelle gelten soll. Gemeinsame Bausteine nutzen (`artListHTML()
    Tastatur, beim Antippen alles markiert → neue Zahl ersetzt die alte;
    `setQtyFromInput()` aktualisiert nur die Fußleiste, KEIN render(), damit
    ein direkt danach angetippter Knopf nicht verschluckt wird); +/− bleiben.
-   **Gelber Kreis** um die aktuelle Menge, sobald sie > 0 ist (`.qty-num:not(.zero)`,
-   auch Eingabefelder `.qty-val` mit Wert; Nutzer: Zahl „schwimmt“ sonst zwischen 5/10/20/50).
+   **Mengen-Kasten** (− Zahl +) mit ganz dünner Linie (1 px); sobald eine Menge > 0 drin ist,
+   wird die Linie gelb (`.qty-ctl:has(.qty-num:not(.zero))`, auch `.qty-val` mit Wert). Den
+   vorherigen gefüllten gelben Kreis wollte der Nutzer NICHT.
    „🔁 Nochmal bestellen“ an den eigenen Bestellungen (`reorder`) legt alle
    Teile (inkl. Fehlendem) in die Bestellliste und wählt das Bauvorhaben,
    Hinweis per `showToast()`. Das gewählte Bauvorhaben merkt sich das Gerät
