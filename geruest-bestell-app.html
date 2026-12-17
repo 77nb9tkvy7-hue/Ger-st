@@ -161,6 +161,8 @@
   .qty-ctl button:active{background:var(--accent-soft);color:var(--accent-dark);}
   .qty-ctl .qty-num{width:64px;height:48px;padding:0;margin:0;border-left:1px solid var(--line-strong);border-right:1px solid var(--line-strong);font-weight:800;font-size:18px;color:var(--ink);font-family:inherit;font-variant-numeric:tabular-nums;background:transparent;border-top:none;border-bottom:none;border-radius:0;cursor:pointer;}
   .qty-ctl .qty-num.zero{color:var(--muted);font-weight:600;}
+  /* aktuelle Menge im gelben Kreis (Nutzerwunsch: Zahl soll zwischen 5/10/20/50 nicht „schwimmen“) */
+  .qty-ctl .qty-num:not(.zero),.qty-ctl .qty-val:not(:placeholder-shown){background:radial-gradient(circle at 50% 50%, #FFEE00 0 20px, rgba(0,0,0,.18) 20.5px 21.5px, transparent 22px);color:#111;font-weight:800;}
   .qty-ctl .qty-val{width:56px;height:48px;padding:0;margin:0;text-align:center;font-variant-numeric:tabular-nums;font-weight:700;font-size:16px;border:none;border-left:1px solid var(--line-strong);border-right:1px solid var(--line-strong);border-radius:0;background:transparent;color:var(--ink);font-family:inherit;-moz-appearance:textfield;appearance:textfield;}
   .qty-ctl .qty-num:active{background:var(--accent-soft);}
   /* Schnellwahl: Chips in der zweiten Zeile der Variant-Zeile */
@@ -5575,10 +5577,10 @@ function projekteHTML(){
 }
 // Einstellungen (☰-Menü): Lager-Standort (ändern nur Chef), Darstellung, Sprache
 // Version (bei jeder Änderung an der App hochsetzen; steht klein unten in den Einstellungen)
-const APP_VERSION = '2026.12.16';
+const APP_VERSION = '2026.12.17';
 // Interne Build-Nummer (JJJJMMTTnn) – bei JEDER Veröffentlichung hochzählen. Die App
 // vergleicht sie mit der Fassung auf dem Server und bietet dann „Jetzt aktualisieren“ an.
-const APP_BUILD = 2026121608;
+const APP_BUILD = 2026121701;
 async function checkAppUpdate(){
   try{
     if(location.protocol==='file:' || !navigator.onLine) return;
