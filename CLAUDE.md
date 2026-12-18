@@ -371,8 +371,8 @@ den tatsächlich bestellten Teilen gedruckt wird. Mengen werden dabei
 `pkg`-Feld hat.
 
 Lieferschein (und Druck der geplanten Lieferung): Nutzerwunsch „Gewicht nur am Ende,
-sonst Kästchen zum Abhaken oder Durchstreichen“ – Spalten: leeres Kästchen (`.ls-chk`/
-`.ls-box`), Teil, Menge; KEINE Gewichts-Spalte mehr, nur unten das Gesamtgewicht.
+sonst Kästchen zum Abhaken oder Durchstreichen“ – Spalten (Nutzer: Anzahl vorne, Abhaken
+hinten): Menge (`.ls-anz`), Teil, leeres Kästchen (`.ls-chk`/`.ls-box`); KEINE Gewichts-Spalte mehr, nur unten das Gesamtgewicht.
 Spezialteile-Zeile hat ebenfalls ein Kästchen.
 
 ## PWA / „Wie eine App" nutzbar

@@ -735,7 +735,8 @@
   #printArea .ls-items th{text-align:left;font-size:11px;letter-spacing:0.04em;text-transform:uppercase;color:#555;border-bottom:2px solid #111;padding:6px 4px;}
   #printArea .ls-items td{padding:7px 4px;border-bottom:1px solid #ccc;font-size:14px;color:#111;}
   #printArea .ls-items td.ls-menge,#printArea .ls-items th.ls-menge{text-align:right;white-space:nowrap;}
-  #printArea .ls-chk{width:28px;padding-right:0;}
+  #printArea .ls-chk{width:28px;text-align:right;padding-left:0;}
+  #printArea .ls-anz{width:1%;white-space:nowrap;font-weight:700;padding-right:14px;}
   #printArea .ls-box{display:inline-block;width:15px;height:15px;border:1.6px solid #111;border-radius:2px;vertical-align:middle;}
   #printArea .ls-items .ls-total{font-weight:700;border-top:2px solid #111;border-bottom:none;text-align:right;padding-top:9px;}
   .ls-fehlt{margin-top:14px;font-size:13px;}
@@ -3894,7 +3895,7 @@ function printOrder(id){
     const cat = CATALOG.find(c=>c.id===i.id);
     const pkg = formatPackages(i.qty, cat);
     const w = itemKg(i);
-    return `<tr><td class="ls-chk"><span class="ls-box"></span></td><td>${r.name}</td><td class="ls-menge">${pkg || (i.qty+' '+r.unit)}</td></tr>`;
+    return `<tr><td class="ls-anz">${pkg || (i.qty+' '+r.unit)}</td><td>${r.name}</td><td class="ls-chk"><span class="ls-box"></span></td></tr>`;
   }).join('');
   const wt = weightText(o.items);
   const area = document.getElementById('printArea');
@@ -3907,7 +3908,7 @@ function printOrder(id){
       <tr><td>${t('zeitLabel')}</td><td>${o.time}</td></tr>
     </table>
     <table class="ls-items">
-      <thead><tr><th class="ls-chk"></th><th>${t('thTeil')}</th><th class="ls-menge">${t('thMenge')}</th></tr></thead>
+      <thead><tr><th class="ls-anz">${t('thMenge')}</th><th>${t('thTeil')}</th><th class="ls-chk"></th></tr></thead>
       <tbody>${rowsHtml}</tbody>
       ${wt? `<tfoot><tr><td colspan="3" class="ls-total">${t('weightTotal')}: ${wt}</td></tr></tfoot>`:''}
     </table>
@@ -3929,7 +3930,7 @@ function printPlanned(id){
     const cat = CATALOG.find(c=>c.id===i.id);
     const pkg = formatPackages(i.qty, cat);
     const w = itemKg(i);
-    return `<tr><td class="ls-chk"><span class="ls-box"></span></td><td>${r.name}</td><td class="ls-menge">${pkg || (i.qty+' '+r.unit)}</td></tr>`;
+    return `<tr><td class="ls-anz">${pkg || (i.qty+' '+r.unit)}</td><td>${r.name}</td><td class="ls-chk"><span class="ls-box"></span></td></tr>`;
   }).join('');
   const wt = weightText(pd.items);
   const area = document.getElementById('printArea');
@@ -3943,7 +3944,7 @@ function printPlanned(id){
       <tr><td>${t('plGeplantVonPrefix').replace(/:\s*$/,'')}</td><td>${escapeHtml(pd.person||'')}</td></tr>
     </table>
     <table class="ls-items">
-      <thead><tr><th class="ls-chk"></th><th>${t('thTeil')}</th><th class="ls-menge">${t('thMenge')}</th></tr></thead>
+      <thead><tr><th class="ls-anz">${t('thMenge')}</th><th>${t('thTeil')}</th><th class="ls-chk"></th></tr></thead>
       <tbody>${rowsHtml}</tbody>
       ${wt? `<tfoot><tr><td colspan="3" class="ls-total">${t('weightTotal')}: ${wt}</td></tr></tfoot>`:''}
     </table>
@@ -5577,10 +5578,10 @@ function projekteHTML(){
 }
 // Einstellungen (☰-Menü): Lager-Standort (ändern nur Chef), Darstellung, Sprache
 // Version (bei jeder Änderung an der App hochsetzen; steht klein unten in den Einstellungen)
-const APP_VERSION = '2026.12.17';
+const APP_VERSION = '2026.12.18';
 // Interne Build-Nummer (JJJJMMTTnn) – bei JEDER Veröffentlichung hochzählen. Die App
 // vergleicht sie mit der Fassung auf dem Server und bietet dann „Jetzt aktualisieren“ an.
-const APP_BUILD = 2026121703;
+const APP_BUILD = 2026121801;
 async function checkAppUpdate(){
   try{
     if(location.protocol==='file:' || !navigator.onLine) return;
